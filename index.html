@@ -39,11 +39,44 @@
       font-size: 16px;
       cursor: pointer;
     }
+    .tab-btn:hover { color: white; }
+
+    .tab-btn.active {
+      color: white;
+      border-bottom-color: #f2b134;
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    #viz {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 10px 20px 40px;
+    }
+
+    #viz img {
+      width: 100%;
+      height: auto;
+      border-radius: 10px;
+      display: block;
+    }
+
+    #viz p {
+      color: #c9d4e8;
+      line-height: 1.6;
+      font-size: 16px;
+    }
   </style>
 </head>
 
 <body>
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="home">Home</button>
+    <button class="tab-btn" data-tab="viz">Data Visualization</button>
+  </nav>
   <div id="globeViz"></div>
+  <section id="home" class="tab-panel active">
+    </section>
 
   <script type="module">
     import Globe from "https://esm.sh/globe.gl";
