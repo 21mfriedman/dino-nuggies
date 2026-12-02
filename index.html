@@ -173,7 +173,17 @@
               const dinosaur = dinoData.find(dino => dino.occurrence_no === occurrenceNo);
               return dinosaur ? dinosaur.name : dinoName(occurrenceNo);
           });
-
+ </script>
+  <script>
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn, .tab-panel")
+          .forEach(el => el.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.tab).classList.add("active");
+      });
+    });
+  </script>
   </script>
 </body>
 </html>
