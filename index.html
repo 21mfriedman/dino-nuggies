@@ -86,6 +86,8 @@
 
   <script type="module">
       import Globe from "https://esm.sh/globe.gl";
+      import { csv, json } from "https://esm.sh/d3-fetch";
+      import { autoType } from "https://esm.sh/d3-dsv";
 
       const globeElement = document.getElementById("globeViz");
 
@@ -128,6 +130,50 @@
       // Controls rotation animation
       globe.controls().autoRotate = true;
       globe.controls().autoRotateSpeed = 0.2;
+
+      //Load raw data
+      const dinoData = await csv(
+          "https://21mfriedman.github.io/dino-nuggies/data/raw/dinosaurs.csv",
+          autoType
+      );
+
+      const paleoPoints = await json("https://21mfriedman.github.io/dino-nuggies/public/paleo/points.json");
+
+      // LJ: shared state for pins, slider, and sidebar
+      const dinoByNo = new Map(dinoData.map(d => [d.occurrence_no, d]));
+      const state = { ma: START_MA, selectedNo: null };
+
+      function occInfo(no) {
+          return paleoPoints.occurrences[String(no)];
+      }
+
+      function dinoName(no) {
+          return occInfo(no)?.name || dinoByNo.get(no)?.name || "Unknown dinosaur";
+      }
+
+      function periodOf(ma) {
+          if (ma > 251.9) return "Permian";
+          if (ma > 201.4) return "Triassic";
+          if (ma > 145) return "Jurassic";
+          if (ma > 66) return "Cretaceous";
+          return "Paleogene";
+      }
+
+      // originally created by Alyssa, modified by LJ to accommodate multiple maps
+      globe
+          .pointsData(paleoPoints.points[String(START_MA)] ?? [])
+          .pointLat("2")
+          .pointLng("1")
+          .pointColor(() => "#eb4034")
+          .pointRadius(0.35)
+          .pointAltitude(0.001)
+          .pointsTransitionDuration(0)
+          .pointLabel(point => {
+              const occurrenceNo = point[0];
+              const dinosaur = dinoData.find(dino => dino.occurrence_no === occurrenceNo);
+              return dinosaur ? dinosaur.name : dinoName(occurrenceNo);
+          });
+
   </script>
 </body>
 </html>
