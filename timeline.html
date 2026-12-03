@@ -164,20 +164,16 @@
 </head>
 <body>
   <header class="topbar">
-    <h1>Dinosaur Timeline</h1>
     <div class="now" aria-live="polite">
       <div class="ma" id="nowMa">—</div>
       <div class="sub" id="nowSub"></div>
     </div>
     <div class="controls">
-      <input id="search" type="search" placeholder="Find a dinosaur…" title="Search (press /)" list="nameList" autocomplete="off">
-      <datalist id="nameList"></datalist>
       <select id="diet" aria-label="Filter by diet">
         <option value="">All diets</option>
         <option value="herbivorous">Herbivores</option>
         <option value="carnivorous">Carnivores</option>
         <option value="omnivorous">Omnivores</option>
-        <option value="unknown">Unknown diet</option>
       </select>
       <div class="zoom" role="group" aria-label="Zoom">
         <button id="zoomOut" title="Zoom out (−)">−</button>
@@ -213,11 +209,6 @@
     <div id="toast"></div>
   </main>
 
-  <div id="overview" title="Overview: click or drag to jump">
-    <canvas id="ovCanvas"></canvas>
-    <div id="ovWindow"></div>
-  </div>
-
   <div id="tooltip"></div>
 
 <script type="module">
@@ -236,7 +227,7 @@ const CONFIG = {
   BAR_HEIGHT: 20,
   BAR_GAP: 3,              // visible gap (px) between bars that touch end-to-end in a row
   MIN_BAR_WIDTH: 10,       // very short-lived dinosaurs still get a clickable bar
-  START_MA: null,          // Ma to centre on at load; null = start at the oldest edge
+  START_MA: null,          // Ma to center on at load; null = start at the oldest edge
   TICK_MIN_SPACING: 90,    // px; tick interval grows until labels are at least this far apart
 };
 
@@ -320,7 +311,7 @@ function mixHex(a, b, t) {   // t = share of colour a
   return "#" + A.map((v, i) => Math.round(v * t + B[i] * (1 - t)).toString(16).padStart(2, "0")).join("");
 }
 
-// Each period / sub-period name sits at the centre of the view, like a sticky label,
+// Each period / sub-period name sits at the center of the view, like a sticky label,
 // until the edge of its section pushes it aside. Runs synchronously in the scroll handler.
 function positionHeaders() {
   const sl = scroller.scrollLeft, vr = sl + scroller.clientWidth;
@@ -455,12 +446,12 @@ function syncChips() {
 const passes = d => !hiddenGroups.has(d.group) && (!dietEl.value || d.diet === dietEl.value);
 
 // Dinosaurs of the same colour group with identical ranges share one box.
-// Rows are numbered from the centre out: 0, +1, −1, +2, −2 …
+// Rows are numbered from the center out: 0, +1, −1, +2, −2 …
 //   Phase 1 (fewest rows): sweep oldest → youngest; each box takes the most central free row.
 //            This always uses the minimum possible number of rows, so it fixes the height.
-//   Phase 2 (better centre): without adding rows, longest-lived first, move each box into a more
+//   Phase 2 (better center): without adding rows, longest-lived first, move each box into a more
 //            central row if it fits there, or swap it with shorter boxes in that row when those
-//            fit where it was. Gaps near the centre get filled and longer bars drift inward.
+//            fit where it was. Gaps near the center get filled and longer bars drift inward.
 const laneAt = k => (k === 0 ? 0 : k % 2 ? (k + 1) / 2 : -k / 2);
 const overlaps = (a, b) => a.x < b.x + b.w - 0.5 && b.x < a.x + a.w - 0.5;
 const dur = b => b.maxMa - b.minMa;
@@ -607,7 +598,7 @@ function render() {
   $("#zoomReset").textContent = `${z < 1 ? +z.toPrecision(2) : Math.round(z * 10) / 10}×`;
 }
 
-// Re-layout while keeping the time under the screen centre where it was.
+// Re-layout while keeping the time under the screen center where it was.
 function rerender(anchorMa = MA(scroller.scrollLeft + viewW() / 2)) {
   render();
   const left = X(anchorMa) - viewW() / 2;
@@ -635,7 +626,7 @@ function verticalTarget(left) {
   const cur = scroller.scrollTop;
   if (!r) return cur;
   const [lo, hi] = r;
-  if (hi - lo <= viewH) return (lo + hi) / 2 - viewH / 2;       // whole cluster fits: centre it
+  if (hi - lo <= viewH) return (lo + hi) / 2 - viewH / 2;       // whole cluster fits: center it
   if (cur + viewH > lo && cur < hi) return cur;                 // already looking at part of it
   return (lo + hi) / 2 - viewH / 2;
 }
@@ -675,7 +666,7 @@ scroller.addEventListener("wheel", e => {
   zoom(Math.exp(-e.deltaY * 0.002), e.clientX - r.left);
 }, { passive: false });
 
-// Header readout, arrow visibility, overview window; auto re-centre if the view is empty.
+// Header readout, arrow visibility, overview window; auto re-center if the view is empty.
 let raf = 0, idle = 0;
 function onScroll() {
   if (raf) return;
