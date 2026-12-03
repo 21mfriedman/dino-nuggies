@@ -80,7 +80,7 @@
       font-size: 16px;
     }
 
-    /* Sidebar (dinosaur info panel on the globe) */
+    /* Sam: restyled the sidebar (dinosaur info panel on the globe) */
     .sidebar {
       position: absolute;
       top: 20px;
@@ -231,6 +231,278 @@
     .sidebar .moreInfo:hover {
       background: #ff5244;
     }
+
+    /* Sam: restyled the full-page detailed view to the same style as the sidebar */
+    .detail {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      overflow-y: auto;
+      box-sizing: border-box;
+      padding: 30px 40px 50px;
+      background: #1c2738;
+      color: white;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 16px;
+      line-height: 1.55;
+    }
+
+    .detail-inner {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    .detail .back {
+      background: none;
+      border: 1px solid rgba(201, 212, 232, 0.5);
+      border-radius: 4px;
+      color: #c9d4e8;
+      padding: 6px 14px;
+      font: inherit;
+      font-size: 15px;
+      font-variant: small-caps;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+    }
+
+    .detail .back:hover {
+      border-color: #f2b134;
+      color: #f2b134;
+    }
+
+    .detail-header {
+      margin: 22px 0 28px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid rgba(242, 177, 52, 0.4);
+    }
+
+    .detail-name {
+      margin: 0 0 6px;
+      font-size: 42px;
+      font-weight: normal;
+      font-style: italic;
+      letter-spacing: 0.01em;
+      line-height: 1.15;
+    }
+
+    .detail-subtitle {
+      margin: 0 0 12px;
+      color: #9fb3c8;
+      font-variant: small-caps;
+      letter-spacing: 0.05em;
+      font-size: 17px;
+    }
+
+    .detail-columns {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 36px;
+    }
+
+    @media (max-width: 800px) {
+      .detail-columns { grid-template-columns: 1fr; }
+    }
+
+    .detail-hero {
+      height: 320px;
+      margin: 0;
+      background: rgba(16, 24, 39, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      color: #9fb3c8;
+      font-style: italic;
+    }
+
+    .detail-hero img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .detail-summary {
+      margin-top: 18px;
+      color: #d7e1ec;
+    }
+
+    .detail-source {
+      font-size: 13px;
+      font-style: italic;
+      color: #9fb3c8;
+    }
+
+    .detail a {
+      color: #f2b134;
+    }
+
+    .detail-card {
+      align-self: start;
+      padding: 20px 22px;
+      background: rgba(16, 24, 39, 0.55);
+      border: 1px solid rgba(242, 177, 52, 0.3);
+      border-radius: 4px;
+    }
+
+    .detail h3 {
+      margin: 0 0 12px;
+      font-size: 20px;
+      font-weight: normal;
+      font-variant: small-caps;
+      letter-spacing: 0.06em;
+      color: #f2b134;
+    }
+
+    .detail-section {
+      margin-top: 40px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .detail-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .detail-table td {
+      padding: 7px 0;
+      border-bottom: 1px dotted rgba(255, 255, 255, 0.15);
+      vertical-align: top;
+    }
+
+    .detail-table td:first-child {
+      padding-right: 18px;
+      color: #9fb3c8;
+      font-variant: small-caps;
+      letter-spacing: 0.05em;
+      text-transform: lowercase;
+      white-space: nowrap;
+    }
+
+    .detail-table.compact {
+      font-size: 14px;
+      width: auto;
+    }
+
+    .detail-gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 14px;
+    }
+
+    .detail-gallery figure {
+      margin: 0;
+      background: rgba(16, 24, 39, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .detail-gallery img {
+      width: 100%;
+      height: 150px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .detail-gallery figcaption {
+      padding: 6px 8px;
+      font-size: 13px;
+      font-style: italic;
+      color: #9fb3c8;
+    }
+
+    .detail .muted {
+      color: #9fb3c8;
+      font-style: italic;
+    }
+
+    /* Sam: gallery thumbnails are clickable (zoom cursor, gold border on hover) */
+    .detail-gallery figure {
+      cursor: zoom-in;
+      transition: border-color 0.15s, transform 0.15s;
+    }
+
+    .detail-gallery figure:hover,
+    .detail-gallery figure:focus-visible {
+      border-color: rgba(242, 177, 52, 0.6);
+      transform: translateY(-2px);
+      outline: none;
+    }
+
+    /* Sam: lightbox. Click a gallery photo to view it large and step through them */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(8, 12, 20, 0.92);
+      font-family: Georgia, "Times New Roman", serif;
+      color: white;
+    }
+
+    .lightbox.open {
+      display: flex;
+    }
+
+    .lightbox-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      max-width: calc(100vw - 160px);
+      max-height: calc(100vh - 60px);
+    }
+
+    .lightbox-stage img {
+      max-width: 100%;
+      max-height: calc(100vh - 160px);
+      object-fit: contain;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 4px;
+      background: #101827;
+    }
+
+    .lightbox-caption {
+      margin-top: 12px;
+      max-width: 720px;
+      text-align: center;
+      font-style: italic;
+      color: #c9d4e8;
+      font-size: 15px;
+    }
+
+    .lightbox-counter {
+      margin-top: 6px;
+      font-variant: small-caps;
+      letter-spacing: 0.06em;
+      color: #9fb3c8;
+      font-size: 14px;
+    }
+
+    .lightbox button {
+      position: absolute;
+      background: rgba(28, 39, 56, 0.8);
+      border: 1px solid rgba(242, 177, 52, 0.4);
+      color: #f2b134;
+      border-radius: 50%;
+      width: 48px;
+      height: 48px;
+      font-size: 26px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .lightbox button:hover {
+      background: rgba(242, 177, 52, 0.15);
+    }
+
+    .lightbox-prev { left: 24px; top: 50%; transform: translateY(-50%); }
+    .lightbox-next { right: 24px; top: 50%; transform: translateY(-50%); }
+    .lightbox-close { top: 20px; right: 24px; }
   </style>
 </head>
 
@@ -322,7 +594,8 @@
     const bodyshapeByDino = new Map(svgRows.map(r => [r.dinosaur_name.toLowerCase(), r.bodyshape]));
     const humanPoseByDino = new Map(svgRows.map(r => [r.dinosaur_name.toLowerCase(), r.human_position]));
 
-    // dinosaurs.csv "type" values don't all match shapes.csv names
+    // Sam: picks the shapes.csv body shape for a dinosaur. Looks the name up in dinosaur_svg_data.csv first,
+    // then falls back to its "type" (dinosaurs.csv "type" values don't all match shapes.csv names)
     function bodyshapeOf(dinosaur, name) {
       const byName = bodyshapeByDino.get(String(name ?? "").toLowerCase());
       if (byName) return byName;
@@ -333,12 +606,14 @@
       return shapeByName.has(type) ? type : null;
     }
 
+    // Sam: human-for-scale settings (1.8 m tall human from shapes.csv, same as the size comparison image)
     const HUMAN_HEIGHT_M = 1.8;
     const viewBoxSize = shape => {
       const [, , w, h] = shape.viewbox.split(/\s+/).map(Number);
       return { w, h };
     };
 
+    // Sam: draws the dinosaur silhouette with a human next to it for scale (used in sidebar and full profile).
     // Draws the dinosaur and a human side by side, both in metres, feet on the same ground line.
     // Dinosaur: viewBox width = length_m. Human: standing viewBox height = 1.8 m
     // (squatting uses the same scale, so it comes out shorter).
@@ -429,33 +704,20 @@
 
     // Sidebar: begun by Alyssa, extended by Sam
     const sidebar = document.createElement("div");
-    sidebar.className = "sidebar"; // styles live in the <style> block
+    // Sam: sidebar styles moved from inline cssText into the .sidebar class in the <style> block
+    sidebar.className = "sidebar";
     sidebar.style.display = "none";
     app.appendChild(sidebar);
 
     // Sam: Full-page detailed view
 
     const detailView = document.createElement("div");
-    detailView.style.cssText = `
-          position: absolute;
-          inset: 0;
-          background:  #1c2738;
-          color: white;
-          font-family: "Times New Roman";
-          overflow-y: auto;
-          display: none;
-          z-index: 20;
-          padding: 30px 40px;
-          box-sizing: border-box;
-        `;
+    detailView.className = "detail";
+    detailView.style.display = "none";
     app.appendChild(detailView);
 
     const show = v => (v == null || v === "" ? "unknown" : v);
-    const row = (label, value) => `
-          <tr>
-            <td style="padding:6px 16px 6px 0;color:#d7e8ff;vertical-align:top;">${label}</td>
-            <td style="padding:6px 0;color:#FFFFFF;">${value}</td>
-          </tr>`;
+    const row = (label, value) => `<tr><td>${label}</td><td>${value}</td></tr>`;
     const fixUrl = src => (src.startsWith("//") ? "https:" + src : src);
 
     // Pull description + images from Wikipedia
@@ -473,6 +735,8 @@
           .filter(item => item.type === "image" && item.srcset?.length)
           .map(item => ({
             src: fixUrl(item.srcset[0].src),
+            // Sam: also keep the largest image size, for the lightbox
+            full: fixUrl(item.srcset[item.srcset.length - 1].src),
             caption: item.caption?.text ?? ""
           }))
           .filter(img => !/\.svg/i.test(img.src)) // skip icons / maps
@@ -489,6 +753,8 @@
     }
 
     function closeDetails() {
+      // Sam: close the lightbox too if it's open
+      closeLightbox();
       detailView.style.display = "none";
       detailView.dataset.current = "";
       globe.controls().autoRotate = true;
@@ -504,49 +770,59 @@
 
       const occurrences = dinoData.filter(d => d.name === dinosaur.name).length;
 
+      // Sam: restyled page layout (classic header, quick facts card with silhouette, gallery and data sections).
+      // Same period/diet tags as the sidebar
+      const from = periodOf(dinosaur.max_ma), to = periodOf(dinosaur.min_ma);
+      const pills = [
+        dinosaur.max_ma != null && dinosaur.min_ma != null
+          ? `<span class="pill">${from === to ? from : `${from}–${to}`}</span>` : "",
+        dinosaur.diet ? `<span class="pill diet">${dinosaur.diet}</span>` : ""
+      ].join("");
+
       detailView.innerHTML = `
-            <button class="back" style="background:none;border:1px solid #deecff;color:#deecff;
-              padding:8px 14px;border-radius:6px;cursor:pointer;">← Back to globe</button>
+        <div class="detail-inner">
+          <button class="back">← Back to globe</button>
 
-            <h1 style="margin:16px 0 0;font-size:38px;color:#b7cced ;">${dinosaur.name}</h1>
-            <p style="color:#9fb3c8;margin:4px 0 24px;">
-      ${show(dinosaur.family)} · ${show(dinosaur.class)}
-            </p>
+          <header class="detail-header">
+            <h1 class="detail-name">${dinosaur.name}</h1>
+            <p class="detail-subtitle">${show(dinosaur.family)} · ${show(dinosaur.class)}</p>
+            ${pills ? `<div class="pills">${pills}</div>` : ""}
+          </header>
 
-            <div style="display:grid;grid-template-columns:1.2fr 1fr;gap:32px;">
-              <div>
-                <div class="hero" style="height:320px;background:#1c2738;border-radius:10px;
-                  display:flex;align-items:center;justify-content:center;color:#9fb3c8;overflow:hidden;">
-                  Loading image…
-                </div>
-                <div class="summary" style="margin-top:16px;line-height:1.6;color:#d7e1ec;">
-                  Loading description…
-                </div>
-              </div>
-
-              <div style="background:#456aa3;border-radius:10px;padding:20px;">
-                <h3 style="margin-top:0; color:#ffffff">Quick facts</h3>
-                <table style="border-collapse:collapse;width:100%;">
-          ${row("Type", show(dinosaur.type))}
-          ${row("Class", show(dinosaur.class))}
-          ${row("Family", show(dinosaur.family))}
-          ${row("Diet", show(dinosaur.diet))}
-          ${row("Temporal range", `${dinosaur.max_ma} – ${dinosaur.min_ma} mya`)}
-          ${row("Paleo-coordinates", point ? `${(+point[2]).toFixed(2)}°, ${(+point[1]).toFixed(2)}°` : "not shown at this time")}
-          ${row("Occurrence #", dinosaur.occurrence_no)}
-          ${row("Fossil finds in dataset", occurrences)}
-                </table>
-              </div>
+          <div class="detail-columns">
+            <div>
+              <figure class="detail-hero hero">Loading image…</figure>
+              <div class="detail-summary summary"><span class="muted">Loading description…</span></div>
             </div>
 
-            <h3 style="margin-top:32px;color:#b7cced;">Gallery</h3>
-            <div class="gallery" style="display:grid;
-              grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;"></div>
+            <aside class="detail-card">
+              <h3>Quick facts</h3>
+              ${shapeSvg(bodyshapeOf(dinosaur, dinosaur.name), dinosaur, dinosaur.name)}
+              <table class="detail-table">
+                ${row("Type", show(dinosaur.type))}
+                ${row("Class", show(dinosaur.class))}
+                ${row("Family", show(dinosaur.family))}
+                ${row("Diet", show(dinosaur.diet))}
+                ${row("Range", `${dinosaur.max_ma}–${dinosaur.min_ma} mya`)}
+                ${row("Paleo-coords", point ? `${(+point[2]).toFixed(2)}°, ${(+point[1]).toFixed(2)}°` : `<span class="muted">not shown at this time</span>`)}
+                ${row("Occurrence #", dinosaur.occurrence_no)}
+                ${row("Fossil finds", `${occurrences} in dataset`)}
+              </table>
+            </aside>
+          </div>
 
-            <h3 style="margin-top:32px;color:#b7cced;">All recorded data</h3>
-            <table style="border-collapse:collapse;font-size:14px;">
-              ${Object.entries(dinosaur).map(([k, v]) => row(k, show(v))).join("")}
+          <section class="detail-section">
+            <h3>Gallery</h3>
+            <div class="detail-gallery gallery"></div>
+          </section>
+
+          <section class="detail-section">
+            <h3>All recorded data</h3>
+            <table class="detail-table compact">
+              ${Object.entries(dinosaur).map(([k, v]) => row(k.replace(/_/g, " "), show(v))).join("")}
             </table>
+          </section>
+        </div>
   `;
 
       detailView.querySelector(".back").onclick = closeDetails;
@@ -560,25 +836,121 @@
       const hero = detailView.querySelector(".hero");
       const heroSrc = summary?.originalimage?.source ?? summary?.thumbnail?.source ?? images[0]?.src;
       hero.innerHTML = heroSrc
-        ? `<img src="${heroSrc}" style="width:100%;height:100%;object-fit:contain;">`
+        ? `<img src="${heroSrc}" alt="${dinosaur.name}">`
         : "No image available";
 
       detailView.querySelector(".summary").innerHTML = summary?.extract
         ? `${summary.extract}
-               <p style="font-size:12px;color:#9fb3c8;">
-                 Source: <a href="${summary.content_urls.desktop.page}" target="_blank"
-                 style="color:#6aa9ff;">Wikipedia</a> (CC BY-SA)
+               <p class="detail-source">
+                 Source: <a href="${summary.content_urls.desktop.page}" target="_blank">Wikipedia</a> (CC BY-SA)
                </p>`
-        : "No description found.";
+        : `<span class="muted">No description found.</span>`;
 
-      detailView.querySelector(".gallery").innerHTML = images.length
-        ? images.map(img => `
-                <figure style="margin:0;background:#1c2738;border-radius:8px;overflow:hidden;">
-                  <img src="${img.src}" style="width:100%;height:150px;object-fit:cover;display:block;">
-                  ${img.caption ? `<figcaption style="padding:6px 8px;font-size:12px;color:#9fb3c8;">${img.caption}</figcaption>` : ""}
+      // Sam: gallery thumbnails are clickable (or Enter/Space) and open the lightbox at that photo
+      const gallery = detailView.querySelector(".gallery");
+      gallery.innerHTML = images.length
+        ? images.map((img, i) => `
+                <figure data-index="${i}" tabindex="0" role="button" aria-label="Open image ${i + 1} of ${images.length}">
+                  <img src="${img.src}" alt="">
+                  ${img.caption ? `<figcaption>${img.caption}</figcaption>` : ""}
                 </figure>`).join("")
-        : `<p style="color:#9fb3c8;">No additional images.</p>`;
+        : `<p class="muted">No additional images.</p>`;
+
+      const openAt = e => {
+        const fig = e.target.closest("figure[data-index]");
+        if (fig) openLightbox(images, Number(fig.dataset.index));
+      };
+      gallery.onclick = openAt;
+      gallery.onkeydown = e => {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openAt(e); }
+      };
     }
+
+    // Sam: lightbox for the gallery (click a photo, then arrows / keys / swipe to move through them)
+    const lightbox = document.createElement("div");
+    lightbox.className = "lightbox";
+    lightbox.setAttribute("role", "dialog");
+    lightbox.setAttribute("aria-modal", "true");
+    lightbox.innerHTML = `
+      <button class="lightbox-close" aria-label="Close">&times;</button>
+      <button class="lightbox-prev" aria-label="Previous image">‹</button>
+      <div class="lightbox-stage">
+        <img alt="">
+        <div class="lightbox-caption"></div>
+        <div class="lightbox-counter"></div>
+      </div>
+      <button class="lightbox-next" aria-label="Next image">›</button>
+    `;
+    document.body.appendChild(lightbox);
+
+    const lb = {
+      images: [],
+      index: 0,
+      img: lightbox.querySelector("img"),
+      caption: lightbox.querySelector(".lightbox-caption"),
+      counter: lightbox.querySelector(".lightbox-counter"),
+      prev: lightbox.querySelector(".lightbox-prev"),
+      next: lightbox.querySelector(".lightbox-next"),
+      lastFocus: null
+    };
+
+    function showLightboxImage() {
+      const img = lb.images[lb.index];
+      lb.img.src = img.full ?? img.src;
+      lb.caption.textContent = img.caption ?? "";
+      lb.counter.textContent = `${lb.index + 1} of ${lb.images.length}`;
+      const many = lb.images.length > 1;
+      lb.prev.style.display = lb.next.style.display = many ? "" : "none";
+    }
+
+    function openLightbox(images, index) {
+      lb.images = images;
+      lb.index = index;
+      lb.lastFocus = document.activeElement;
+      showLightboxImage();
+      lightbox.classList.add("open");
+      lightbox.querySelector(".lightbox-close").focus();
+    }
+
+    function closeLightbox() {
+      if (!lightbox.classList.contains("open")) return;
+      lightbox.classList.remove("open");
+      lb.img.removeAttribute("src");
+      lb.lastFocus?.focus();
+    }
+
+    // Wraps around at either end
+    function stepLightbox(delta) {
+      lb.index = (lb.index + delta + lb.images.length) % lb.images.length;
+      showLightboxImage();
+    }
+
+    lb.prev.onclick = () => stepLightbox(-1);
+    lb.next.onclick = () => stepLightbox(1);
+    lightbox.querySelector(".lightbox-close").onclick = closeLightbox;
+    // Clicking the dark backdrop (not the photo) closes it
+    lightbox.addEventListener("click", e => {
+      if (e.target === lightbox || e.target.classList.contains("lightbox-stage")) closeLightbox();
+    });
+
+    document.addEventListener("keydown", e => {
+      if (!lightbox.classList.contains("open")) return;
+      if (e.key === "Escape") closeLightbox();
+      else if (e.key === "ArrowLeft") stepLightbox(-1);
+      else if (e.key === "ArrowRight") stepLightbox(1);
+      else return;
+      e.preventDefault();
+    });
+
+    // Swipe left/right on touch screens
+    let touchX = null;
+    lightbox.addEventListener("touchstart", e => { touchX = e.touches[0].clientX; }, { passive: true });
+    lightbox.addEventListener("touchend", e => {
+      if (touchX == null) return;
+      const dx = e.changedTouches[0].clientX - touchX;
+      touchX = null;
+      if (Math.abs(dx) > 40) stepLightbox(dx < 0 ? 1 : -1);
+    });
 
     // Pulls the information from dinosaurs.csv to put into the informational sidebar for each dinosaur
     // Alyssa created initial sidebar fields
@@ -594,6 +966,8 @@
       const maxMa = occ.maxMa ?? dinosaur.max_ma;
       const minMa = occ.minMa ?? dinosaur.min_ma;
 
+      // Sam: restyled sidebar content. Header with name + tags, silhouette with human for scale,
+      // facts as a two-column grid, lat/long combined into one "Paleo-coords" line.
       // Header pills: period (or "Jurassic–Cretaceous" if it spans two) and diet
       const pills = [];
       if (maxMa != null && minMa != null) {
