@@ -142,13 +142,6 @@
   #panel .siblings button:hover { border-color: #fff; }
   #panel .taxo { font-size: 11px; color: var(--muted); margin-top: 12px; line-height: 1.5; }
 
-  /* ---------- overview strip ---------- */
-  #overview { position: relative; height: 46px; border-top: 1px solid var(--line); background: var(--bg-2);
-    cursor: pointer; touch-action: none; }
-  #ovCanvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-  #ovWindow { position: absolute; top: 2px; bottom: 2px; border: 2px solid #fff; border-radius: 4px;
-    background: rgba(255,255,255,0.08); pointer-events: none; }
-
   #status { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); z-index: 20;
     background: var(--panel); border: 1px solid var(--line); padding: 14px 18px; border-radius: 8px;
     max-width: 520px; text-align: center; font-size: 14px; }
@@ -214,21 +207,20 @@
 <script type="module">
 import { csvParse } from "https://cdn.jsdelivr.net/npm/d3-dsv@3/+esm";
 
-// =====================================================================
-// CONFIG: the knobs you're most likely to change
-// =====================================================================
+// ------------------------------------------------------------
+// CONFIG
 const CONFIG = {
-  DATA_DIR: "data/raw/",   // relative so it also works on GitHub Pages project sites
-  PX_PER_MA: 40,           // HORIZONTAL SCALE: pixels per million years
-  ZOOM_STEP: 1.5,          // each +/- click multiplies/divides the scale by this
+  DATA_DIR: "data/raw/",  // relative so it always works
+  PX_PER_MA: 40, // HORIZONTAL SCALE: pixels per million years
+  ZOOM_STEP: 1.5, // each +/- click multiplies/divides the scale by this
   MIN_PX_PER_MA: 3,
   MAX_PX_PER_MA: 400,
-  LANE_HEIGHT: 24,         // vertical spacing between rows of bars
+  LANE_HEIGHT: 24, // vertical spacing between rows of bars
   BAR_HEIGHT: 20,
-  BAR_GAP: 3,              // visible gap (px) between bars that touch end-to-end in a row
-  MIN_BAR_WIDTH: 10,       // very short-lived dinosaurs still get a clickable bar
-  START_MA: null,          // Ma to center on at load; null = start at the oldest edge
-  TICK_MIN_SPACING: 90,    // px; tick interval grows until labels are at least this far apart
+  BAR_GAP: 3, // visible gap (px) between bars that touch end-to-end in a row
+  MIN_BAR_WIDTH: 10, // very short-lived dinosaurs still get a clickable bar
+  START_MA: null,  // Ma to center on at load; null = start at the oldest edge
+  TICK_MIN_SPACING: 90, // px; tick interval grows until labels are at least this far apart
 };
 
 // Groups used for colours + legend filters
@@ -269,15 +261,13 @@ const EPOCHS = [
   { name: "Oligocene",        start: 33.9,  end: 23.0 },
 ];
 
-// =====================================================================
+// -----------------------------------------------------------
 // DOM + state
-// =====================================================================
 const $ = s => document.querySelector(s);
 const main = $("#main"), scroller = $("#scroller"), canvasEl = $("#canvas"), barsEl = $("#bars");
 const bandsEl = $("#bands"), periodRow = $("#periodRow"), epochRow = $("#epochRow"), tickRow = $("#tickRow");
 const arrowL = $("#arrowL"), arrowR = $("#arrowR"), tooltip = $("#tooltip"), panel = $("#panel");
-const statusEl = $("#status"), toastEl = $("#toast"), searchEl = $("#search"), dietEl = $("#diet");
-const ovCanvas = $("#ovCanvas"), ovWindow = $("#ovWindow"), overview = $("#overview");
+const statusEl = $("#status"), toastEl = $("#toast"), dietEl = $("#diet");
 
 const PAD_L = 72, PAD_R = 72;
 const AXIS_H = 70; // keep in sync with --axis-h
@@ -350,9 +340,8 @@ function toast(msg) {
   toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2500);
 }
 
-// =====================================================================
+// ------------------------------------------------------------------------------------------
 // Data
-// =====================================================================
 async function loadCSV(file) {
   const res = await fetch(CONFIG.DATA_DIR + file);
   if (!res.ok) throw new Error(`${CONFIG.DATA_DIR + file} (HTTP ${res.status})`);
@@ -413,12 +402,9 @@ async function loadData() {
   DOMAIN_MIN = Math.floor(Math.min(...dinos.map(d => d.minMa))) - 3;
 }
 
-// =====================================================================
+// ------------------------------------------------------------------------
 // Building + layout
-// =====================================================================
 function buildBars() {
-  $("#nameList").innerHTML = dinos.map(d => `<option value="${esc(d.name)}">`).join("");
-
   const counts = {};
   for (const d of dinos) counts[d.group] = (counts[d.group] || 0) + 1;
   const legend = $("#legend");
@@ -483,7 +469,7 @@ function layout() {
     for (let k = 0; ; k++) if (fits(b, laneAt(k))) { put(b, laneAt(k)); break; }
   }
 
-  // Phase 2 (each change lowers the sum of duration × |row|, so this always settles)
+  // Phase 2 (each change lowers the sum of duration × |row|, so this always ends)
   const longestFirst = [...boxes].sort((a, c) => dur(c) - dur(a) || a.x - c.x);
   for (let pass = 0; pass < 30; pass++) {
     let changed = false;
@@ -593,7 +579,6 @@ function render() {
     else select(null);
   }
   drawAxisAndBands(totalW);
-  drawOverview();
   const z = px / CONFIG.PX_PER_MA;
   $("#zoomReset").textContent = `${z < 1 ? +z.toPrecision(2) : Math.round(z * 10) / 10}×`;
 }
@@ -607,9 +592,8 @@ function rerender(anchorMa = MA(scroller.scrollLeft + viewW() / 2)) {
   onScroll();
 }
 
-// =====================================================================
+// ------------------------------------------------------------------------------------------
 // Navigation
-// =====================================================================
 // Y range (in bar coordinates) of bars that are alive inside [left, right] px
 function occupiedY(left, right) {
   let lo = Infinity, hi = -Infinity;
@@ -626,8 +610,8 @@ function verticalTarget(left) {
   const cur = scroller.scrollTop;
   if (!r) return cur;
   const [lo, hi] = r;
-  if (hi - lo <= viewH) return (lo + hi) / 2 - viewH / 2;       // whole cluster fits: center it
-  if (cur + viewH > lo && cur < hi) return cur;                 // already looking at part of it
+  if (hi - lo <= viewH) return (lo + hi) / 2 - viewH / 2;  // if the whole cluster fits: center it
+  if (cur + viewH > lo && cur < hi) return cur;  // if we're already looking at part of it
   return (lo + hi) / 2 - viewH / 2;
 }
 
@@ -666,7 +650,7 @@ scroller.addEventListener("wheel", e => {
   zoom(Math.exp(-e.deltaY * 0.002), e.clientX - r.left);
 }, { passive: false });
 
-// Header readout, arrow visibility, overview window; auto re-center if the view is empty.
+// Header readout, arrow visibility; auto re-center if the view is empty.
 let raf = 0, idle = 0;
 function onScroll() {
   if (raf) return;
@@ -683,10 +667,6 @@ function onScroll() {
     $("#nowMa").textContent = `${fmt(c)} million years ago`;
     $("#nowSub").textContent = `${epochOf(c)} · ${alive} dinosaur${alive === 1 ? "" : "s"} shown alive now`;
 
-    const span = DOMAIN_MAX - DOMAIN_MIN;
-    const a = (MA(sl) - DOMAIN_MAX) / -span, b = (MA(sl + scroller.clientWidth) - DOMAIN_MAX) / -span;
-    ovWindow.style.left = `${Math.max(0, a) * 100}%`;
-    ovWindow.style.width = `${(Math.min(1, b) - Math.max(0, a)) * 100}%`;
   });
   positionHeaders();
   tooltip.style.display = "none";
@@ -733,61 +713,13 @@ window.addEventListener("keydown", e => {
     Home: () => goTo(0), End: () => goTo(Infinity),
     "+": () => zoom(CONFIG.ZOOM_STEP), "=": () => zoom(CONFIG.ZOOM_STEP),
     "-": () => zoom(1 / CONFIG.ZOOM_STEP), "0": () => zoom(CONFIG.PX_PER_MA / px),
-    Escape: () => select(null), "/": () => searchEl.focus(),
+    Escape: () => select(null),
   };
   if (keys[e.key]) { e.preventDefault(); keys[e.key](); }
 });
 
-// =====================================================================
-// Overview strip (density of dinosaurs through time + current window)
-// =====================================================================
-function drawOverview() {
-  const dpr = devicePixelRatio || 1;
-  const w = overview.clientWidth, h = overview.clientHeight;
-  ovCanvas.width = w * dpr; ovCanvas.height = h * dpr;
-  const g = ovCanvas.getContext("2d");
-  g.scale(dpr, dpr);
-  const span = DOMAIN_MAX - DOMAIN_MIN;
-  const ox = ma => (DOMAIN_MAX - ma) / span * w;
-
-  for (const p of PERIODS) {
-    g.fillStyle = p.color + "40";
-    g.fillRect(ox(Math.min(p.start, DOMAIN_MAX)), 0, ox(Math.max(p.end, DOMAIN_MIN)) - ox(Math.min(p.start, DOMAIN_MAX)), h);
-  }
-  const bins = new Array(Math.ceil(span)).fill(0);
-  for (const d of shown)
-    for (let i = Math.floor(DOMAIN_MAX - d.maxMa); i <= Math.floor(DOMAIN_MAX - d.minMa) && i < bins.length; i++) bins[i]++;
-  const max = Math.max(1, ...bins);
-  g.fillStyle = "rgba(255,255,255,0.55)";
-  g.beginPath();
-  g.moveTo(0, h);
-  bins.forEach((v, i) => g.lineTo((i + 0.5) / bins.length * w, h - 4 - (v / max) * (h - 10)));
-  g.lineTo(w, h);
-  g.fill();
-
-  g.fillStyle = "rgba(255,255,255,0.8)";
-  g.font = "10px system-ui, sans-serif";
-  for (const p of PERIODS) {
-    const x = ox(Math.min(p.start, DOMAIN_MAX)), x1 = ox(Math.max(p.end, DOMAIN_MIN));
-    if (x1 - x > g.measureText(p.name).width + 8) g.fillText(p.name, x + 4, 12);
-  }
-}
-
-function overviewJump(e, how) {
-  const r = overview.getBoundingClientRect();
-  const ma = DOMAIN_MAX - (e.clientX - r.left) / r.width * (DOMAIN_MAX - DOMAIN_MIN);
-  const left = X(ma) - viewW() / 2;
-  if (how === "auto") { scroller.scrollLeft = left; }
-  else goTo(left);
-}
-let ovDrag = false;
-overview.addEventListener("pointerdown", e => { ovDrag = true; overview.setPointerCapture(e.pointerId); overviewJump(e); });
-overview.addEventListener("pointermove", e => { if (ovDrag) overviewJump(e, "auto"); });
-overview.addEventListener("pointerup", () => { ovDrag = false; fitVertical(scroller.scrollLeft); });
-
-// =====================================================================
+// --------------------------------------------------------------------------------------
 // Hover tooltip + click detail panel
-// =====================================================================
 function silhouette(d, color) {
   const shp = d.svg && shapes.get(d.svg.bodyshape);
   if (!shp) return "";
@@ -937,7 +869,7 @@ function centerOn(dino, flash = false) {
   }
 }
 
-// Search: exact name, then starts-with, then contains
+// Name lookup for #Name links: exact name, then starts-with, then contains
 function find(q) {
   q = q.trim().toLowerCase();
   if (!q) return null;
@@ -945,21 +877,6 @@ function find(q) {
       ?? dinos.find(d => d.name.toLowerCase().startsWith(q))
       ?? dinos.find(d => d.name.toLowerCase().includes(q));
 }
-function searchGo() {
-  const d = find(searchEl.value);
-  if (!d) { if (searchEl.value.trim()) toast(`No dinosaur matching “${searchEl.value.trim()}”`); return; }
-  if (!passes(d)) {                       // un-hide it so it can be shown
-    hiddenGroups.delete(d.group);
-    if (dietEl.value && dietEl.value !== d.diet) dietEl.value = "";
-    syncChips();
-    rerender();
-    toast("Filters changed to show " + d.name);
-  }
-  select(d);
-  centerOn(d, true);
-}
-searchEl.addEventListener("change", searchGo);
-searchEl.addEventListener("keydown", e => { if (e.key === "Enter") searchGo(); });
 dietEl.addEventListener("change", () => rerender());
 
 let resizeTimer;
@@ -968,9 +885,8 @@ window.addEventListener("resize", () => {
   resizeTimer = setTimeout(() => rerender(), 120);
 });
 
-// =====================================================================
+// --------------------------------------------------------------------------------------
 // Start
-// =====================================================================
 try {
   await loadData();
   buildBars();
