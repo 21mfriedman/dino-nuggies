@@ -128,7 +128,7 @@
 
 
       // Alyssa's base globe
-      // LJ change: texture comes from textureUrls so it can change with the time slider (starts at START_MA = 100)
+      // LJ change: texture comes from textureFiles so it can change with the time slider (starts at START_MA = 100)
 
       const globe = Globe()(globeElement)
           .globeImageUrl(
@@ -185,6 +185,336 @@
               const dinosaur = dinoData.find(dino => dino.occurrence_no === occurrenceNo);
               return dinosaur ? dinosaur.name : dinoName(occurrenceNo);
           });
+
+      // Sidebar: begun by Alyssa, extended by Sam
+      const sidebar = document.createElement("div");
+      sidebar.style.cssText = `
+          position: absolute;
+          top: 20px;
+          right: 20px;
+          width: 250px;
+          max-height: 560px;
+          overflow-y: auto;
+          padding: 20px;
+          background: #1c2738;
+          color: white;
+          border-radius: 10px;
+          display: none;
+          z-index: 10;
+          font-family: "Times New Roman";
+        `;
+      app.appendChild(sidebar);
+
+      // Sam: Full-page detailed view
+
+      const detailView = document.createElement("div");
+      detailView.style.cssText = `
+          position: absolute;
+          inset: 0;
+          background:  #1c2738;
+          color: white;
+          font-family: "Times New Roman";
+          overflow-y: auto;
+          display: none;
+          z-index: 20;
+          padding: 30px 40px;
+          box-sizing: border-box;
+        `;
+      app.appendChild(detailView);
+
+      const show = v => (v == null || v === "" ? "unknown" : v);
+      const row = (label, value) => `
+          <tr>
+            <td style="padding:6px 16px 6px 0;color:#d7e8ff;vertical-align:top;">${label}</td>
+            <td style="padding:6px 0;color:#FFFFFF;">${value}</td>
+          </tr>`;
+      const fixUrl = src => (src.startsWith("//") ? "https:" + src : src);
+
+      // Pull description + images from Wikipedia
+      async function fetchWiki(name) {
+          const base = "https://en.wikipedia.org/api/rest_v1/page";
+          const tryTitle = async title => {
+              const t = encodeURIComponent(title.replace(/ /g, "_"));
+              const res = await fetch(`${base}/summary/${t}`);
+              if (!res.ok) return null;
+              const summary = await res.json();
+              if (summary.type === "disambiguation") return null;
+              const mediaRes = await fetch(`${base}/media-list/${t}`);
+              const media = mediaRes.ok ? await mediaRes.json() : { items: [] };
+              const images = (media.items ?? [])
+                  .filter(item => item.type === "image" && item.srcset?.length)
+                  .map(item => ({
+                      src: fixUrl(item.srcset[0].src),
+                      caption: item.caption?.text ?? ""
+                  }))
+                  .filter(img => !/\.svg/i.test(img.src)) // skip icons / maps
+                  .slice(0, 8);
+              return { summary, images };
+          };
+          try {
+              return (await tryTitle(name)) ??
+                  (await tryTitle(`${name} (dinosaur)`)) ??
+                  { summary: null, images: [] };
+          } catch (e) {
+              return { summary: null, images: [] };
+          }
+      }
+
+      function closeDetails() {
+          detailView.style.display = "none";
+          detailView.dataset.current = "";
+          globe.controls().autoRotate = true;
+      }
+
+      async function showDetails(dinosaur, point) {
+          globe.controls().autoRotate = false;
+          sidebar.style.display = "none";
+          state.selectedNo = null; // LJ slight modification to stop time slider from reopening sidebar behind the page
+          detailView.style.display = "block";
+          detailView.scrollTop = 0;
+          detailView.dataset.current = String(dinosaur.occurrence_no);
+
+          const occurrences = dinoData.filter(d => d.name === dinosaur.name).length;
+
+          detailView.innerHTML = `
+            <button class="back" style="background:none;border:1px solid #deecff;color:#deecff;
+              padding:8px 14px;border-radius:6px;cursor:pointer;">← Back to globe</button>
+
+            <h1 style="margin:16px 0 0;font-size:38px;color:#b7cced ;">${dinosaur.name}</h1>
+            <p style="color:#9fb3c8;margin:4px 0 24px;">
+      ${show(dinosaur.family)} · ${show(dinosaur.class)}
+            </p>
+
+            <div style="display:grid;grid-template-columns:1.2fr 1fr;gap:32px;">
+              <div>
+                <div class="hero" style="height:320px;background:#1c2738;border-radius:10px;
+                  display:flex;align-items:center;justify-content:center;color:#9fb3c8;overflow:hidden;">
+                  Loading image…
+                </div>
+                <div class="summary" style="margin-top:16px;line-height:1.6;color:#d7e1ec;">
+                  Loading description…
+                </div>
+              </div>
+
+              <div style="background:#456aa3;border-radius:10px;padding:20px;">
+                <h3 style="margin-top:0; color:#ffffff">Quick facts</h3>
+                <table style="border-collapse:collapse;width:100%;">
+          ${row("Type", show(dinosaur.type))}
+          ${row("Class", show(dinosaur.class))}
+          ${row("Family", show(dinosaur.family))}
+          ${row("Diet", show(dinosaur.diet))}
+          ${row("Temporal range", `${dinosaur.max_ma} – ${dinosaur.min_ma} mya`)}
+          ${row("Paleo-coordinates", point ? `${(+point[2]).toFixed(2)}°, ${(+point[1]).toFixed(2)}°` : "not shown at this time")}
+          ${row("Occurrence #", dinosaur.occurrence_no)}
+          ${row("Fossil finds in dataset", occurrences)}
+                </table>
+              </div>
+            </div>
+
+            <h3 style="margin-top:32px;color:#b7cced;">Gallery</h3>
+            <div class="gallery" style="display:grid;
+              grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;"></div>
+
+            <h3 style="margin-top:32px;color:#b7cced;">All recorded data</h3>
+            <table style="border-collapse:collapse;font-size:14px;">
+              ${Object.entries(dinosaur).map(([k, v]) => row(k, show(v))).join("")}
+            </table>
+  `;
+
+          detailView.querySelector(".back").onclick = closeDetails;
+
+          // Fetch Wikipedia content
+          const { summary, images } = await fetchWiki(dinosaur.name);
+
+          // If the user closed this or opened another dinosaur while loading, stop
+          if (detailView.dataset.current !== String(dinosaur.occurrence_no)) return;
+
+          const hero = detailView.querySelector(".hero");
+          const heroSrc = summary?.originalimage?.source ?? summary?.thumbnail?.source ?? images[0]?.src;
+          hero.innerHTML = heroSrc
+              ? `<img src="${heroSrc}" style="width:100%;height:100%;object-fit:contain;">`
+              : "No image available";
+
+          detailView.querySelector(".summary").innerHTML = summary?.extract
+              ? `${summary.extract}
+               <p style="font-size:12px;color:#9fb3c8;">
+                 Source: <a href="${summary.content_urls.desktop.page}" target="_blank"
+                 style="color:#6aa9ff;">Wikipedia</a> (CC BY-SA)
+               </p>`
+                      : "No description found.";
+
+          detailView.querySelector(".gallery").innerHTML = images.length
+              ? images.map(img => `
+                <figure style="margin:0;background:#1c2738;border-radius:8px;overflow:hidden;">
+                  <img src="${img.src}" style="width:100%;height:150px;object-fit:cover;display:block;">
+                  ${img.caption ? `<figcaption style="padding:6px 8px;font-size:12px;color:#9fb3c8;">${img.caption}</figcaption>` : ""}
+                </figure>`).join("")
+                      : `<p style="color:#9fb3c8;">No additional images.</p>`;
+      }
+
+      // Pulls the information from dinosaurs.csv to put into the informational sidebar for each dinosaur
+      // Alyssa created initial sidebar fields
+      // Sam added styling, the show() helper and the full profile button
+      // LJ syncs the sidebar with the time slider using renderSidebar() wrapper
+
+      function renderSidebar() {
+          const no = state.selectedNo;
+          if (no == null) return;
+
+          const dinosaur = dinoByNo.get(no) ?? {};
+          const occ = occInfo(no) ?? {};
+          const point = (paleoPoints.points[String(state.ma)] ?? []).find(p => p[0] === no);
+          const coords = point
+              ? `<p><strong>Latitude:</strong> ${point[2]}</p>
+       <p><strong>Longitude:</strong> ${point[1]}</p>`
+              : `<p><em>No fossil position at ${state.ma} Ma</em></p>`;
+
+          sidebar.innerHTML = `
+    <button class="closeSidebar" style="float:right;background:none;border:none;
+      color:white;font-size:20px;cursor:pointer;">&times;</button>
+
+    <p><strong>${dinoName(no)}</strong></p>
+
+    ${coords}
+
+    <p><strong>Type:</strong> ${show(dinosaur.type)}</p>
+    <p><strong>Class:</strong> ${show(dinosaur.class)}</p>
+    <p><strong>Family:</strong> ${show(dinosaur.family)}</p>
+    <p><strong>Temporal Range:</strong> ${occ.minMa ?? dinosaur.min_ma}mya - ${occ.maxMa ?? dinosaur.max_ma}mya</p>
+    <p><strong>On globe:</strong> ${occ.toFrame} Ma - ${occ.fromFrame} Ma</p>
+    <p><strong>Diet:</strong> ${show(dinosaur.diet)}</p>
+
+    ${dinoByNo.has(no)
+                  ? `<button class="moreInfo" style="margin-top:12px;width:100%;padding:10px;
+      background:#eb4034;border:none;border-radius:6px;color:white;
+      cursor:pointer;font-weight:bold;">View full profile →</button>`
+                  : ""}
+  `;
+
+          sidebar.style.display = "block";
+
+          sidebar.querySelector(".closeSidebar").onclick = () => {
+              sidebar.style.display = "none";
+              state.selectedNo = null;
+          };
+          const more = sidebar.querySelector(".moreInfo"); // only shown if the dinosaur is in dinosaurs.csv (as in [S]'s guard)
+          if (more) more.onclick = () => showDetails(dinosaur, point);
+      }
+
+      globe.onPointClick(point => {
+          state.selectedNo = point[0];
+          renderSidebar();
+      });
+
+      // LJ: time slider
+
+      // Youngest (70 Ma) at the top, oldest (250 Ma) at the bottom, like rock layers.
+      const frames = paleoPoints.frames;
+      const minMa = Math.min(...frames);
+      const maxMa = Math.max(...frames);
+      const stepMa = Math.abs(frames[0] - frames[1]);
+      const halfBin = paleoPoints.halfBin;
+      const TRACK_H = 340;
+
+      const timePanel = document.createElement("div");
+      timePanel.style.cssText = `
+  position: absolute;
+  left: 20px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 120px;
+  padding: 16px 12px;
+  background: rgba(28, 39, 56, 0.9);
+  color: white;
+  border-radius: 10px;
+  z-index: 10;
+  font-family: sans-serif;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  user-select: none;
+`;
+
+      const ticks = frames
+          .map(f => {
+              const top = ((f - minMa) / (maxMa - minMa)) * 100;
+              const major = f % 50 === 0;
+              return `<div style="position:absolute; left:${major ? 0 : 4}px; width:${major ? 16 : 8}px; height:1px; top:${top}%; background:rgba(255,255,255,${major ? 0.6 : 0.3});"></div>`;
+          })
+          .join("");
+
+      timePanel.innerHTML = `
+  <div style="font-size: 12px; opacity: 0.7; letter-spacing: 0.05em; text-align: center;">MILLIONS OF YEARS AGO</div>
+  <div id="maReadout" style="font-size: 28px; font-weight: bold;"></div>
+  <div id="periodReadout" style="font-size: 13px; text-align: center; opacity: 0.85;"></div>
+  <div style="font-size: 11px; opacity: 0.6;">${minMa} Ma</div>
+  <div id="timeTrack" tabindex="0" role="slider"
+    aria-label="Millions of years ago" aria-orientation="vertical"
+    aria-valuemin="${minMa}" aria-valuemax="${maxMa}"
+    style="position: relative; width: 28px; height: ${TRACK_H}px; cursor: pointer; touch-action: none; outline-offset: 4px;">
+    <div style="position:absolute; left:13px; width:2px; top:0; bottom:0; background:rgba(255,255,255,0.35); border-radius:1px;"></div>
+    ${ticks}
+    <div id="timeThumb" style="position:absolute; left:4px; width:20px; height:20px; margin-top:-10px; border-radius:50%; background:#eb4034; border:2px solid white; box-sizing:border-box;"></div>
+  </div>
+  <div style="font-size: 11px; opacity: 0.6;">${maxMa} Ma</div>
+`;
+
+      app.appendChild(timePanel);
+
+      const track = timePanel.querySelector("#timeTrack");
+      const thumb = timePanel.querySelector("#timeThumb");
+      const maReadout = timePanel.querySelector("#maReadout");
+      const periodReadout = timePanel.querySelector("#periodReadout");
+
+      let loadToken = 0;
+
+      async function setTime(ma) {
+          const token = ++loadToken;
+          state.ma = ma;
+          const pts = paleoPoints.points[String(ma)] ?? [];
+
+          thumb.style.top = `${((ma - minMa) / (maxMa - minMa)) * 100}%`;
+          track.setAttribute("aria-valuenow", ma);
+          maReadout.textContent = `${ma}`;
+          periodReadout.innerHTML =
+              `${periodOf(ma)}<br>${ma - halfBin}–${ma + halfBin} Ma<br>${pts.length} fossils`;
+
+          await textureReady[ma];
+          if (token !== loadToken) return; // user already moved on, give up
+
+          globe.globeImageUrl(textureFiles[ma]);
+          globe.pointsData(pts);
+          renderSidebar(); // keeps the open sidebar's data in sync with the new time
+      }
+
+      function maFromPointer(e) {
+          const r = track.getBoundingClientRect();
+          const frac = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
+          return minMa + Math.round((frac * (maxMa - minMa)) / stepMa) * stepMa;
+      }
+
+      function moveTo(ma) {
+          if (ma !== state.ma) setTime(ma);
+      }
+
+      track.addEventListener("pointerdown", e => {
+          track.setPointerCapture(e.pointerId);
+          moveTo(maFromPointer(e));
+      });
+      track.addEventListener("pointermove", e => {
+          if (track.hasPointerCapture(e.pointerId)) moveTo(maFromPointer(e));
+      });
+      track.addEventListener("keydown", e => {
+          const younger = e.key === "ArrowUp" || e.key === "ArrowLeft";
+          const older = e.key === "ArrowDown" || e.key === "ArrowRight";
+          if (!younger && !older) return;
+          e.preventDefault();
+          moveTo(Math.min(maxMa, Math.max(minMa, state.ma + (older ? stepMa : -stepMa))));
+      });
+
+      setTime(START_MA);
+
  </script>
   <script>
     document.querySelectorAll(".tab-btn").forEach(btn => {
