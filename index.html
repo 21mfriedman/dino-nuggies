@@ -1,6 +1,6 @@
-
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -25,6 +25,7 @@
       width: 100%;
       height: 100%;
     }
+
     .tabs {
       display: flex;
       justify-content: center;
@@ -32,6 +33,7 @@
       padding: 14px 10px 0;
       border-bottom: 1px solid #2a3550;
     }
+
     .tab-btn {
       background: transparent;
       color: #9fb0cc;
@@ -41,15 +43,24 @@
       font-size: 16px;
       cursor: pointer;
     }
-    .tab-btn:hover { color: white; }
+
+    .tab-btn:hover {
+      color: white;
+    }
 
     .tab-btn.active {
       color: white;
       border-bottom-color: #f2b134;
     }
 
-    .tab-panel { display: none; }
-    .tab-panel.active { display: block; }
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
     #viz {
       max-width: 1100px;
       margin: 0 auto;
@@ -68,6 +79,158 @@
       line-height: 1.6;
       font-size: 16px;
     }
+
+    /* Sidebar (dinosaur info panel on the globe) */
+    .sidebar {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      width: 300px;
+      max-height: 600px;
+      overflow-y: auto;
+      box-sizing: border-box;
+      padding: 18px 20px 20px;
+      background: rgba(28, 39, 56, 0.85);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+      color: white;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 15px;
+      line-height: 1.45;
+      z-index: 10;
+    }
+
+    .sidebar-header {
+      position: relative;
+      padding: 0 28px 12px 0;
+      margin-bottom: 14px;
+      border-bottom: 1px solid rgba(242, 177, 52, 0.4);
+    }
+
+    .sidebar-name {
+      margin: 0 0 6px;
+      font-size: 24px;
+      font-weight: normal;
+      font-style: italic;
+      letter-spacing: 0.01em;
+      line-height: 1.2;
+    }
+
+    .sidebar-close {
+      position: absolute;
+      top: -6px;
+      right: -8px;
+      width: 30px;
+      height: 30px;
+      background: none;
+      border: none;
+      border-radius: 50%;
+      color: #9fb3c8;
+      font-size: 22px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .sidebar-close:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: white;
+    }
+
+    .pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .pill {
+      padding: 1px 8px;
+      border-radius: 3px;
+      font-size: 13px;
+      font-variant: small-caps;
+      letter-spacing: 0.04em;
+      background: none;
+      color: #f2b134;
+      border: 1px solid rgba(242, 177, 52, 0.5);
+    }
+
+    .pill.diet {
+      color: #c9d4e8;
+      border-color: rgba(201, 212, 232, 0.4);
+    }
+
+    .sidebar-shape {
+      margin: 0 0 14px;
+      padding: 12px 10px 10px;
+      background: rgba(16, 24, 39, 0.7);
+      border-radius: 8px;
+      text-align: center;
+    }
+
+    .sidebar-shape-caption {
+      font-size: 12px;
+      font-style: italic;
+      color: #9fb3c8;
+      margin-top: 6px;
+      line-height: 1.5;
+    }
+
+    .fact-grid {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 8px 14px;
+      margin: 0;
+    }
+
+    .fact-grid {
+      gap: 0 14px;
+    }
+
+    .fact-grid dt,
+    .fact-grid dd {
+      padding: 6px 0;
+      border-bottom: 1px dotted rgba(255, 255, 255, 0.15);
+    }
+
+    .fact-grid dt {
+      font-size: 14px;
+      font-variant: small-caps;
+      letter-spacing: 0.05em;
+      text-transform: lowercase;
+      color: #9fb3c8;
+    }
+
+    .fact-grid dd {
+      margin: 0;
+      color: white;
+      word-break: break-word;
+    }
+
+    .fact-grid .muted {
+      color: #9fb3c8;
+      font-style: italic;
+    }
+
+    .sidebar .moreInfo {
+      margin-top: 18px;
+      width: 100%;
+      padding: 9px;
+      background: #eb4034;
+      border: none;
+      border-radius: 4px;
+      color: white;
+      font: inherit;
+      font-variant: small-caps;
+      letter-spacing: 0.06em;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .sidebar .moreInfo:hover {
+      background: #ff5244;
+    }
   </style>
 </head>
 
@@ -78,137 +241,202 @@
   </nav>
   <section id="home" class="tab-panel active">
     <div id="app">
-        <div id="globeViz"></div>
+      <div id="globeViz"></div>
     </div>
   </section>
   <section id="viz" class="tab-panel">
     <h1>Dinosaur Body Length</h1>
     <img src="dino_length_histogram_visualization.png"
-         alt="Histogram of body length for 292 dinosaur species, stacked by 11 body shapes">
+      alt="Histogram of body length for 292 dinosaur species, stacked by 11 body shapes">
     <p>
       This visualization is based on the provided dinosaur dataset of 292 species across 11 body shapes.
       Most dinosaurs were medium-sized, about 1 to 9 metres long. Meat-eaters like T. rex grew to around
       10 metres. Only the long-necked dinosaurs (sauropods) grew bigger than 12 metres, and the longest,
       Argentinosaurus and Supersaurus, reached about 28 metres.
     </p>
-     <h1>Dinosaur Size Comparison with Human</h1>
-    <img src="Dinosize with human.png"
-         alt="Dinosaur body types drawn to scale next to a 1.8 m human">
+    <h1>Dinosaur Size Comparison with Human</h1>
+    <img src="Dinosize with human.png" alt="Dinosaur body types drawn to scale next to a 1.8 m human">
   </section>
 
   <script type="module">
-      import Globe from "https://esm.sh/globe.gl";
-      import { csv, json } from "https://esm.sh/d3-fetch";
-      import { autoType } from "https://esm.sh/d3-dsv";
+    import Globe from "https://esm.sh/globe.gl";
+    import { csv, json } from "https://esm.sh/d3-fetch";
+    import { autoType } from "https://esm.sh/d3-dsv";
 
-      const globeElement = document.getElementById("globeViz");
+    const globeElement = document.getElementById("globeViz");
 
 
-      // LJ
-      const START_MA = 100;
-      const TEXTURE_BASE =
-          "https://21mfriedman.github.io/dino-nuggies/public/paleo/";
+    // LJ
+    const START_MA = 100;
+    const TEXTURE_BASE =
+      "https://21mfriedman.github.io/dino-nuggies/public/paleo/";
 
-      const textureFiles = {};
+    const textureFiles = {};
 
-      for (let year = 250; year >= 70; year -= 10) {
-          textureFiles[year] = `${TEXTURE_BASE}earth_${year}.jpg`;
+    for (let year = 250; year >= 70; year -= 10) {
+      textureFiles[year] = `${TEXTURE_BASE}earth_${year}.jpg`;
+    }
+
+    // Preload every texture
+    const textureReady = Object.fromEntries(
+      Object.entries(textureFiles).map(([ma, url]) => {
+        const img = new Image();
+        img.src = url;
+        return [ma, img.decode().catch(() => { })];
+      })
+    );
+
+    await Promise.all(Object.values(textureReady));
+
+
+    // Alyssa's base globe
+    // LJ change: texture comes from textureFiles so it can change with the time slider (starts at START_MA = 100)
+
+    const globe = Globe()(globeElement)
+      .globeImageUrl(
+        textureFiles[START_MA]
+      )
+      .backgroundColor("#101827")
+      .showAtmosphere(true)
+      .atmosphereColor("#6aa9ff")
+      .atmosphereAltitude(0.2);
+
+    // Controls rotation animation
+    globe.controls().autoRotate = true;
+    globe.controls().autoRotateSpeed = 0.2;
+
+    //Load raw data
+    const dinoData = await csv(
+      "https://21mfriedman.github.io/dino-nuggies/data/raw/dinosaurs.csv",
+      autoType
+    );
+
+    const paleoPoints = await json("https://21mfriedman.github.io/dino-nuggies/public/paleo/points.json");
+
+    // Sam: added body-shape silhouettes from shapes.csv for sidebar
+    const [shapeRows, svgRows] = await Promise.all([
+      csv("https://21mfriedman.github.io/dino-nuggies/data/raw/shapes.csv"),
+      csv("https://21mfriedman.github.io/dino-nuggies/data/raw/dinosaur_svg_data.csv")
+    ]);
+    const shapeByName = new Map(shapeRows.map(s => [s.bodyshape, s]));
+    const bodyshapeByDino = new Map(svgRows.map(r => [r.dinosaur_name.toLowerCase(), r.bodyshape]));
+    const humanPoseByDino = new Map(svgRows.map(r => [r.dinosaur_name.toLowerCase(), r.human_position]));
+
+    // dinosaurs.csv "type" values don't all match shapes.csv names
+    function bodyshapeOf(dinosaur, name) {
+      const byName = bodyshapeByDino.get(String(name ?? "").toLowerCase());
+      if (byName) return byName;
+      const type = dinosaur?.type;
+      if (!type) return null;
+      if (type === "armored dinosaur") return "armoured dinosaur";
+      if (type === "ornithopod") return dinosaur.length_m >= 4 ? "large ornithopod" : "small ornithopod";
+      return shapeByName.has(type) ? type : null;
+    }
+
+    const HUMAN_HEIGHT_M = 1.8;
+    const viewBoxSize = shape => {
+      const [, , w, h] = shape.viewbox.split(/\s+/).map(Number);
+      return { w, h };
+    };
+
+    // Draws the dinosaur and a human side by side, both in metres, feet on the same ground line.
+    // Dinosaur: viewBox width = length_m. Human: standing viewBox height = 1.8 m
+    // (squatting uses the same scale, so it comes out shorter).
+    function shapeSvg(bodyshape, dinosaur, name) {
+      const shape = shapeByName.get(bodyshape);
+      if (!shape) return "";
+      const dino = viewBoxSize(shape);
+      const lengthM = Number(dinosaur?.length_m);
+      const caption = `Body shape: ${bodyshape}`;
+
+      // No length in the data: show the dinosaur alone, unscaled
+      if (!(lengthM > 0)) {
+        return `
+            <div class="sidebar-shape">
+              <svg viewBox="${shape.viewbox}" style="width:100%;max-height:120px;" role="img"
+                   aria-label="${bodyshape} silhouette">
+                <path d="${shape.svg_path_d}" fill="#d7e8ff"></path>
+              </svg>
+              <div class="sidebar-shape-caption">${caption}</div>
+            </div>`;
       }
 
-      // Preload every texture
-      const textureReady = Object.fromEntries(
-          Object.entries(textureFiles).map(([ma, url]) => {
-              const img = new Image();
-              img.src = url;
-              return [ma, img.decode().catch(() => { })];
-          })
-      );
+      const pose = humanPoseByDino.get(String(name ?? "").toLowerCase()) ?? "standing";
+      const human = shapeByName.get(`human ${pose}`);
+      const humanVb = viewBoxSize(human);
+      const humanScale = HUMAN_HEIGHT_M / viewBoxSize(shapeByName.get("human standing")).h;
+      const hW = humanVb.w * humanScale, hH = humanVb.h * humanScale;
 
-      await Promise.all(Object.values(textureReady));
+      const dinoScale = lengthM / dino.w;
+      const dW = dino.w * dinoScale, dH = dino.h * dinoScale;
 
+      const gap = Math.max(0.3, 0.08 * lengthM);
+      const totalW = hW + gap + dW;
+      const totalH = Math.max(hH, dH);
 
-      // Alyssa's base globe
-      // LJ change: texture comes from textureFiles so it can change with the time slider (starts at START_MA = 100)
+      return `
+            <div class="sidebar-shape">
+             <svg viewBox="0 0 ${totalW} ${totalH}" style="width:100%;max-height:140px;" role="img"
+                aria-label="${bodyshape} silhouette, ${lengthM} m long, next to a ${HUMAN_HEIGHT_M} m human">
+                <svg x="0" y="${totalH - dH}" width="${dW}" height="${dH}" viewBox="${shape.viewbox}">
+                  <path d="${shape.svg_path_d}" fill="#d7e8ff"></path>
+                 </svg>
+                <svg x="${dW + gap}" y="${totalH - hH}" width="${hW}" height="${hH}" viewBox="${human.viewbox}">
+                   <path d="${human.svg_path_d}" fill="#f2b134"></path>
+                </svg>
+              </svg>
+              <div class="sidebar-shape-caption">
+                ${caption} · ${lengthM} m long<br>
+                <span style="color:#f2b134;">■</span> human (${HUMAN_HEIGHT_M} m tall) for scale
+              </div>
+            </div>`;
+    }
 
-      const globe = Globe()(globeElement)
-          .globeImageUrl(
-              textureFiles[START_MA]
-          )
-          .backgroundColor("#101827")
-          .showAtmosphere(true)
-          .atmosphereColor("#6aa9ff")
-          .atmosphereAltitude(0.2);
+    // LJ: shared state for pins, slider, and sidebar
+    const dinoByNo = new Map(dinoData.map(d => [d.occurrence_no, d]));
+    const state = { ma: START_MA, selectedNo: null };
 
-      // Controls rotation animation
-      globe.controls().autoRotate = true;
-      globe.controls().autoRotateSpeed = 0.2;
+    function occInfo(no) {
+      return paleoPoints.occurrences[String(no)];
+    }
 
-      //Load raw data
-      const dinoData = await csv(
-          "https://21mfriedman.github.io/dino-nuggies/data/raw/dinosaurs.csv",
-          autoType
-      );
+    function dinoName(no) {
+      return occInfo(no)?.name || dinoByNo.get(no)?.name || "Unknown dinosaur";
+    }
 
-      const paleoPoints = await json("https://21mfriedman.github.io/dino-nuggies/public/paleo/points.json");
+    function periodOf(ma) {
+      if (ma > 251.9) return "Permian";
+      if (ma > 201.4) return "Triassic";
+      if (ma > 145) return "Jurassic";
+      if (ma > 66) return "Cretaceous";
+      return "Paleogene";
+    }
 
-      // LJ: shared state for pins, slider, and sidebar
-      const dinoByNo = new Map(dinoData.map(d => [d.occurrence_no, d]));
-      const state = { ma: START_MA, selectedNo: null };
+    // originally created by Alyssa, modified by LJ to accommodate multiple maps
+    globe
+      .pointsData(paleoPoints.points[String(START_MA)] ?? [])
+      .pointLat("2")
+      .pointLng("1")
+      .pointColor(() => "#eb4034")
+      .pointRadius(0.35)
+      .pointAltitude(0.001)
+      .pointsTransitionDuration(0)
+      .pointLabel(point => {
+        const occurrenceNo = point[0];
+        const dinosaur = dinoData.find(dino => dino.occurrence_no === occurrenceNo);
+        return dinosaur ? dinosaur.name : dinoName(occurrenceNo);
+      });
 
-      function occInfo(no) {
-          return paleoPoints.occurrences[String(no)];
-      }
+    // Sidebar: begun by Alyssa, extended by Sam
+    const sidebar = document.createElement("div");
+    sidebar.className = "sidebar"; // styles live in the <style> block
+    sidebar.style.display = "none";
+    app.appendChild(sidebar);
 
-      function dinoName(no) {
-          return occInfo(no)?.name || dinoByNo.get(no)?.name || "Unknown dinosaur";
-      }
+    // Sam: Full-page detailed view
 
-      function periodOf(ma) {
-          if (ma > 251.9) return "Permian";
-          if (ma > 201.4) return "Triassic";
-          if (ma > 145) return "Jurassic";
-          if (ma > 66) return "Cretaceous";
-          return "Paleogene";
-      }
-
-      // originally created by Alyssa, modified by LJ to accommodate multiple maps
-      globe
-          .pointsData(paleoPoints.points[String(START_MA)] ?? [])
-          .pointLat("2")
-          .pointLng("1")
-          .pointColor(() => "#eb4034")
-          .pointRadius(0.35)
-          .pointAltitude(0.001)
-          .pointsTransitionDuration(0)
-          .pointLabel(point => {
-              const occurrenceNo = point[0];
-              const dinosaur = dinoData.find(dino => dino.occurrence_no === occurrenceNo);
-              return dinosaur ? dinosaur.name : dinoName(occurrenceNo);
-          });
-
-      // Sidebar: begun by Alyssa, extended by Sam
-      const sidebar = document.createElement("div");
-      sidebar.style.cssText = `
-          position: absolute;
-          top: 20px;
-          right: 20px;
-          width: 250px;
-          max-height: 560px;
-          overflow-y: auto;
-          padding: 20px;
-          background: #1c2738;
-          color: white;
-          border-radius: 10px;
-          display: none;
-          z-index: 10;
-          font-family: "Times New Roman";
-        `;
-      app.appendChild(sidebar);
-
-      // Sam: Full-page detailed view
-
-      const detailView = document.createElement("div");
-      detailView.style.cssText = `
+    const detailView = document.createElement("div");
+    detailView.style.cssText = `
           position: absolute;
           inset: 0;
           background:  #1c2738;
@@ -220,63 +448,63 @@
           padding: 30px 40px;
           box-sizing: border-box;
         `;
-      app.appendChild(detailView);
+    app.appendChild(detailView);
 
-      const show = v => (v == null || v === "" ? "unknown" : v);
-      const row = (label, value) => `
+    const show = v => (v == null || v === "" ? "unknown" : v);
+    const row = (label, value) => `
           <tr>
             <td style="padding:6px 16px 6px 0;color:#d7e8ff;vertical-align:top;">${label}</td>
             <td style="padding:6px 0;color:#FFFFFF;">${value}</td>
           </tr>`;
-      const fixUrl = src => (src.startsWith("//") ? "https:" + src : src);
+    const fixUrl = src => (src.startsWith("//") ? "https:" + src : src);
 
-      // Pull description + images from Wikipedia
-      async function fetchWiki(name) {
-          const base = "https://en.wikipedia.org/api/rest_v1/page";
-          const tryTitle = async title => {
-              const t = encodeURIComponent(title.replace(/ /g, "_"));
-              const res = await fetch(`${base}/summary/${t}`);
-              if (!res.ok) return null;
-              const summary = await res.json();
-              if (summary.type === "disambiguation") return null;
-              const mediaRes = await fetch(`${base}/media-list/${t}`);
-              const media = mediaRes.ok ? await mediaRes.json() : { items: [] };
-              const images = (media.items ?? [])
-                  .filter(item => item.type === "image" && item.srcset?.length)
-                  .map(item => ({
-                      src: fixUrl(item.srcset[0].src),
-                      caption: item.caption?.text ?? ""
-                  }))
-                  .filter(img => !/\.svg/i.test(img.src)) // skip icons / maps
-                  .slice(0, 8);
-              return { summary, images };
-          };
-          try {
-              return (await tryTitle(name)) ??
-                  (await tryTitle(`${name} (dinosaur)`)) ??
-                  { summary: null, images: [] };
-          } catch (e) {
-              return { summary: null, images: [] };
-          }
+    // Pull description + images from Wikipedia
+    async function fetchWiki(name) {
+      const base = "https://en.wikipedia.org/api/rest_v1/page";
+      const tryTitle = async title => {
+        const t = encodeURIComponent(title.replace(/ /g, "_"));
+        const res = await fetch(`${base}/summary/${t}`);
+        if (!res.ok) return null;
+        const summary = await res.json();
+        if (summary.type === "disambiguation") return null;
+        const mediaRes = await fetch(`${base}/media-list/${t}`);
+        const media = mediaRes.ok ? await mediaRes.json() : { items: [] };
+        const images = (media.items ?? [])
+          .filter(item => item.type === "image" && item.srcset?.length)
+          .map(item => ({
+            src: fixUrl(item.srcset[0].src),
+            caption: item.caption?.text ?? ""
+          }))
+          .filter(img => !/\.svg/i.test(img.src)) // skip icons / maps
+          .slice(0, 8);
+        return { summary, images };
+      };
+      try {
+        return (await tryTitle(name)) ??
+          (await tryTitle(`${name} (dinosaur)`)) ??
+          { summary: null, images: [] };
+      } catch (e) {
+        return { summary: null, images: [] };
       }
+    }
 
-      function closeDetails() {
-          detailView.style.display = "none";
-          detailView.dataset.current = "";
-          globe.controls().autoRotate = true;
-      }
+    function closeDetails() {
+      detailView.style.display = "none";
+      detailView.dataset.current = "";
+      globe.controls().autoRotate = true;
+    }
 
-      async function showDetails(dinosaur, point) {
-          globe.controls().autoRotate = false;
-          sidebar.style.display = "none";
-          state.selectedNo = null; // LJ slight modification to stop time slider from reopening sidebar behind the page
-          detailView.style.display = "block";
-          detailView.scrollTop = 0;
-          detailView.dataset.current = String(dinosaur.occurrence_no);
+    async function showDetails(dinosaur, point) {
+      globe.controls().autoRotate = false;
+      sidebar.style.display = "none";
+      state.selectedNo = null; // LJ slight modification to stop time slider from reopening sidebar behind the page
+      detailView.style.display = "block";
+      detailView.scrollTop = 0;
+      detailView.dataset.current = String(dinosaur.occurrence_no);
 
-          const occurrences = dinoData.filter(d => d.name === dinosaur.name).length;
+      const occurrences = dinoData.filter(d => d.name === dinosaur.name).length;
 
-          detailView.innerHTML = `
+      detailView.innerHTML = `
             <button class="back" style="background:none;border:1px solid #deecff;color:#deecff;
               padding:8px 14px;border-radius:6px;cursor:pointer;">← Back to globe</button>
 
@@ -321,103 +549,112 @@
             </table>
   `;
 
-          detailView.querySelector(".back").onclick = closeDetails;
+      detailView.querySelector(".back").onclick = closeDetails;
 
-          // Fetch Wikipedia content
-          const { summary, images } = await fetchWiki(dinosaur.name);
+      // Fetch Wikipedia content
+      const { summary, images } = await fetchWiki(dinosaur.name);
 
-          // If the user closed this or opened another dinosaur while loading, stop
-          if (detailView.dataset.current !== String(dinosaur.occurrence_no)) return;
+      // If the user closed this or opened another dinosaur while loading, stop
+      if (detailView.dataset.current !== String(dinosaur.occurrence_no)) return;
 
-          const hero = detailView.querySelector(".hero");
-          const heroSrc = summary?.originalimage?.source ?? summary?.thumbnail?.source ?? images[0]?.src;
-          hero.innerHTML = heroSrc
-              ? `<img src="${heroSrc}" style="width:100%;height:100%;object-fit:contain;">`
-              : "No image available";
+      const hero = detailView.querySelector(".hero");
+      const heroSrc = summary?.originalimage?.source ?? summary?.thumbnail?.source ?? images[0]?.src;
+      hero.innerHTML = heroSrc
+        ? `<img src="${heroSrc}" style="width:100%;height:100%;object-fit:contain;">`
+        : "No image available";
 
-          detailView.querySelector(".summary").innerHTML = summary?.extract
-              ? `${summary.extract}
+      detailView.querySelector(".summary").innerHTML = summary?.extract
+        ? `${summary.extract}
                <p style="font-size:12px;color:#9fb3c8;">
                  Source: <a href="${summary.content_urls.desktop.page}" target="_blank"
                  style="color:#6aa9ff;">Wikipedia</a> (CC BY-SA)
                </p>`
-                      : "No description found.";
+        : "No description found.";
 
-          detailView.querySelector(".gallery").innerHTML = images.length
-              ? images.map(img => `
+      detailView.querySelector(".gallery").innerHTML = images.length
+        ? images.map(img => `
                 <figure style="margin:0;background:#1c2738;border-radius:8px;overflow:hidden;">
                   <img src="${img.src}" style="width:100%;height:150px;object-fit:cover;display:block;">
                   ${img.caption ? `<figcaption style="padding:6px 8px;font-size:12px;color:#9fb3c8;">${img.caption}</figcaption>` : ""}
                 </figure>`).join("")
-                      : `<p style="color:#9fb3c8;">No additional images.</p>`;
+        : `<p style="color:#9fb3c8;">No additional images.</p>`;
+    }
+
+    // Pulls the information from dinosaurs.csv to put into the informational sidebar for each dinosaur
+    // Alyssa created initial sidebar fields
+    // Sam added styling, the show() helper and the full profile button
+    // LJ syncs the sidebar with the time slider using renderSidebar() wrapper
+
+    function renderSidebar() {
+      const no = state.selectedNo;
+      if (no == null) return;
+      const dinosaur = dinoByNo.get(no) ?? {};
+      const occ = occInfo(no) ?? {};
+      const point = (paleoPoints.points[String(state.ma)] ?? []).find(p => p[0] === no);
+      const maxMa = occ.maxMa ?? dinosaur.max_ma;
+      const minMa = occ.minMa ?? dinosaur.min_ma;
+
+      // Header pills: period (or "Jurassic–Cretaceous" if it spans two) and diet
+      const pills = [];
+      if (maxMa != null && minMa != null) {
+        const from = periodOf(maxMa), to = periodOf(minMa);
+        pills.push(`<span class="pill">${from === to ? from : `${from}–${to}`}</span>`);
       }
+      if (dinosaur.diet) pills.push(`<span class="pill diet">${dinosaur.diet}</span>`);
 
-      // Pulls the information from dinosaurs.csv to put into the informational sidebar for each dinosaur
-      // Alyssa created initial sidebar fields
-      // Sam added styling, the show() helper and the full profile button
-      // LJ syncs the sidebar with the time slider using renderSidebar() wrapper
+      const fact = (label, value) => `<dt>${label}</dt><dd>${value}</dd>`;
+      const coords = point
+        ? `${(+point[2]).toFixed(2)}°, ${(+point[1]).toFixed(2)}°`
+        : `<span class="muted">No fossil position at ${state.ma} Ma</span>`;
 
-      function renderSidebar() {
-          const no = state.selectedNo;
-          if (no == null) return;
+      sidebar.innerHTML = `
+    <div class="sidebar-header">
+      <h2 class="sidebar-name">${dinoName(no)}</h2>
+      <button class="sidebar-close" aria-label="Close">&times;</button>
+      ${pills.length ? `<div class="pills">${pills.join("")}</div>` : ""}
+    </div>
 
-          const dinosaur = dinoByNo.get(no) ?? {};
-          const occ = occInfo(no) ?? {};
-          const point = (paleoPoints.points[String(state.ma)] ?? []).find(p => p[0] === no);
-          const coords = point
-              ? `<p><strong>Latitude:</strong> ${point[2]}</p>
-       <p><strong>Longitude:</strong> ${point[1]}</p>`
-              : `<p><em>No fossil position at ${state.ma} Ma</em></p>`;
+    ${shapeSvg(bodyshapeOf(dinosaur, dinoName(no)), dinosaur, dinoName(no))}
 
-          sidebar.innerHTML = `
-    <button class="closeSidebar" style="float:right;background:none;border:none;
-      color:white;font-size:20px;cursor:pointer;">&times;</button>
+    <dl class="fact-grid">
+      ${fact("Type", show(dinosaur.type))}
+      ${fact("Class", show(dinosaur.class))}
+      ${fact("Family", show(dinosaur.family))}
+      ${fact("Range", `${maxMa}–${minMa} mya`)}
+      ${fact("On globe", `${occ.fromFrame}–${occ.toFrame} Ma`)}
+      ${fact("Paleo-coords", coords)}
+    </dl>
 
-    <p><strong>${dinoName(no)}</strong></p>
-
-    ${coords}
-
-    <p><strong>Type:</strong> ${show(dinosaur.type)}</p>
-    <p><strong>Class:</strong> ${show(dinosaur.class)}</p>
-    <p><strong>Family:</strong> ${show(dinosaur.family)}</p>
-    <p><strong>Temporal Range:</strong> ${occ.minMa ?? dinosaur.min_ma}mya - ${occ.maxMa ?? dinosaur.max_ma}mya</p>
-    <p><strong>On globe:</strong> ${occ.toFrame} Ma - ${occ.fromFrame} Ma</p>
-    <p><strong>Diet:</strong> ${show(dinosaur.diet)}</p>
-
-    ${dinoByNo.has(no)
-                  ? `<button class="moreInfo" style="margin-top:12px;width:100%;padding:10px;
-      background:#eb4034;border:none;border-radius:6px;color:white;
-      cursor:pointer;font-weight:bold;">View full profile →</button>`
-                  : ""}
+    ${dinoByNo.has(no) ? `<button class="moreInfo">View full profile →</button>` : ""}
   `;
 
-          sidebar.style.display = "block";
+      sidebar.style.display = "block";
 
-          sidebar.querySelector(".closeSidebar").onclick = () => {
-              sidebar.style.display = "none";
-              state.selectedNo = null;
-          };
-          const more = sidebar.querySelector(".moreInfo"); // only shown if the dinosaur is in dinosaurs.csv (as in [S]'s guard)
-          if (more) more.onclick = () => showDetails(dinosaur, point);
-      }
+      sidebar.querySelector(".sidebar-close").onclick = () => {
+        sidebar.style.display = "none";
+        state.selectedNo = null;
+      };
+      const more = sidebar.querySelector(".moreInfo"); // only shown if the dinosaur is in dinosaurs.csv (as in [S]'s guard)
+      if (more) more.onclick = () => showDetails(dinosaur, point);
+    }
 
-      globe.onPointClick(point => {
-          state.selectedNo = point[0];
-          renderSidebar();
-      });
+    globe.onPointClick(point => {
+      state.selectedNo = point[0];
+      renderSidebar();
+    });
 
-      // LJ: time slider
+    // LJ: time slider
 
-      // Youngest (70 Ma) at the top, oldest (250 Ma) at the bottom, like rock layers.
-      const frames = paleoPoints.frames;
-      const minMa = Math.min(...frames);
-      const maxMa = Math.max(...frames);
-      const stepMa = Math.abs(frames[0] - frames[1]);
-      const halfBin = paleoPoints.halfBin;
-      const TRACK_H = 340;
+    // Youngest (70 Ma) at the top, oldest (250 Ma) at the bottom, like rock layers.
+    const frames = paleoPoints.frames;
+    const minMa = Math.min(...frames);
+    const maxMa = Math.max(...frames);
+    const stepMa = Math.abs(frames[0] - frames[1]);
+    const halfBin = paleoPoints.halfBin;
+    const TRACK_H = 340;
 
-      const timePanel = document.createElement("div");
-      timePanel.style.cssText = `
+    const timePanel = document.createElement("div");
+    timePanel.style.cssText = `
   position: absolute;
   left: 20px;
   top: 50%;
@@ -436,15 +673,15 @@
   user-select: none;
 `;
 
-      const ticks = frames
-          .map(f => {
-              const top = ((f - minMa) / (maxMa - minMa)) * 100;
-              const major = f % 50 === 0;
-              return `<div style="position:absolute; left:${major ? 0 : 4}px; width:${major ? 16 : 8}px; height:1px; top:${top}%; background:rgba(255,255,255,${major ? 0.6 : 0.3});"></div>`;
-          })
-          .join("");
+    const ticks = frames
+      .map(f => {
+        const top = ((f - minMa) / (maxMa - minMa)) * 100;
+        const major = f % 50 === 0;
+        return `<div style="position:absolute; left:${major ? 0 : 4}px; width:${major ? 16 : 8}px; height:1px; top:${top}%; background:rgba(255,255,255,${major ? 0.6 : 0.3});"></div>`;
+      })
+      .join("");
 
-      timePanel.innerHTML = `
+    timePanel.innerHTML = `
   <div style="font-size: 12px; opacity: 0.7; letter-spacing: 0.05em; text-align: center;">MILLIONS OF YEARS AGO</div>
   <div id="maReadout" style="font-size: 28px; font-weight: bold;"></div>
   <div id="periodReadout" style="font-size: 13px; text-align: center; opacity: 0.85;"></div>
@@ -460,62 +697,62 @@
   <div style="font-size: 11px; opacity: 0.6;">${maxMa} Ma</div>
 `;
 
-      app.appendChild(timePanel);
+    app.appendChild(timePanel);
 
-      const track = timePanel.querySelector("#timeTrack");
-      const thumb = timePanel.querySelector("#timeThumb");
-      const maReadout = timePanel.querySelector("#maReadout");
-      const periodReadout = timePanel.querySelector("#periodReadout");
+    const track = timePanel.querySelector("#timeTrack");
+    const thumb = timePanel.querySelector("#timeThumb");
+    const maReadout = timePanel.querySelector("#maReadout");
+    const periodReadout = timePanel.querySelector("#periodReadout");
 
-      let loadToken = 0;
+    let loadToken = 0;
 
-      async function setTime(ma) {
-          const token = ++loadToken;
-          state.ma = ma;
-          const pts = paleoPoints.points[String(ma)] ?? [];
+    async function setTime(ma) {
+      const token = ++loadToken;
+      state.ma = ma;
+      const pts = paleoPoints.points[String(ma)] ?? [];
 
-          thumb.style.top = `${((ma - minMa) / (maxMa - minMa)) * 100}%`;
-          track.setAttribute("aria-valuenow", ma);
-          maReadout.textContent = `${ma}`;
-          periodReadout.innerHTML =
-              `${periodOf(ma)}<br>${ma - halfBin}–${ma + halfBin} Ma<br>${pts.length} fossils`;
+      thumb.style.top = `${((ma - minMa) / (maxMa - minMa)) * 100}%`;
+      track.setAttribute("aria-valuenow", ma);
+      maReadout.textContent = `${ma}`;
+      periodReadout.innerHTML =
+        `${periodOf(ma)}<br>${ma - halfBin}–${ma + halfBin} Ma<br>${pts.length} fossils`;
 
-          await textureReady[ma];
-          if (token !== loadToken) return; // user already moved on, give up
+      await textureReady[ma];
+      if (token !== loadToken) return; // user already moved on, give up
 
-          globe.globeImageUrl(textureFiles[ma]);
-          globe.pointsData(pts);
-          renderSidebar(); // keeps the open sidebar's data in sync with the new time
-      }
+      globe.globeImageUrl(textureFiles[ma]);
+      globe.pointsData(pts);
+      renderSidebar(); // keeps the open sidebar's data in sync with the new time
+    }
 
-      function maFromPointer(e) {
-          const r = track.getBoundingClientRect();
-          const frac = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
-          return minMa + Math.round((frac * (maxMa - minMa)) / stepMa) * stepMa;
-      }
+    function maFromPointer(e) {
+      const r = track.getBoundingClientRect();
+      const frac = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
+      return minMa + Math.round((frac * (maxMa - minMa)) / stepMa) * stepMa;
+    }
 
-      function moveTo(ma) {
-          if (ma !== state.ma) setTime(ma);
-      }
+    function moveTo(ma) {
+      if (ma !== state.ma) setTime(ma);
+    }
 
-      track.addEventListener("pointerdown", e => {
-          track.setPointerCapture(e.pointerId);
-          moveTo(maFromPointer(e));
-      });
-      track.addEventListener("pointermove", e => {
-          if (track.hasPointerCapture(e.pointerId)) moveTo(maFromPointer(e));
-      });
-      track.addEventListener("keydown", e => {
-          const younger = e.key === "ArrowUp" || e.key === "ArrowLeft";
-          const older = e.key === "ArrowDown" || e.key === "ArrowRight";
-          if (!younger && !older) return;
-          e.preventDefault();
-          moveTo(Math.min(maxMa, Math.max(minMa, state.ma + (older ? stepMa : -stepMa))));
-      });
+    track.addEventListener("pointerdown", e => {
+      track.setPointerCapture(e.pointerId);
+      moveTo(maFromPointer(e));
+    });
+    track.addEventListener("pointermove", e => {
+      if (track.hasPointerCapture(e.pointerId)) moveTo(maFromPointer(e));
+    });
+    track.addEventListener("keydown", e => {
+      const younger = e.key === "ArrowUp" || e.key === "ArrowLeft";
+      const older = e.key === "ArrowDown" || e.key === "ArrowRight";
+      if (!younger && !older) return;
+      e.preventDefault();
+      moveTo(Math.min(maxMa, Math.max(minMa, state.ma + (older ? stepMa : -stepMa))));
+    });
 
-      setTime(START_MA);
+    setTime(START_MA);
 
- </script>
+  </script>
   <script>
     document.querySelectorAll(".tab-btn").forEach(btn => {
       btn.addEventListener("click", () => {
@@ -525,7 +762,8 @@
         document.getElementById(btn.dataset.tab).classList.add("active");
       });
     });
-  
+
   </script>
 </body>
+
 </html>
