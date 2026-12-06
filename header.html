@@ -1,5 +1,37 @@
-    <nav class="tabs">
-      <a href="index.html" class="tab-btn active">Globe</a>
-      <a href="timeline.html" class="tab-btn">Timeline</a>
-      <a href="visualizations.html" class="tab-btn">Visualizations</a>
-    </nav>
+
+<style>
+    .tabs {
+        display: flex;
+        justify-content: center;
+        gap: 8px;
+        padding: 14px 10px 0;
+        border-bottom: 1px solid #2a3550;
+    }
+
+    .tab-btn {
+        background: transparent;
+        color: #9fb0cc;
+        border: none;
+        border-bottom: 3px solid transparent;
+        padding: 10px 22px;
+        font-size: 16px;
+        font-family: Georgia, "Times New Roman", serif;
+        cursor: pointer;
+        text-decoration: none;
+    }
+
+        .tab-btn:hover {
+            color: white;
+        }
+
+        .tab-btn.active {
+            color: white;
+            border-bottom-color: #f2b134;
+        }
+</style>
+
+<nav class="tabs">
+    <a href="index.html" class="tab-btn">Globe</a>
+    <a href="timeline.html" class="tab-btn">Timeline</a>
+    <a href="visualizations.html" class="tab-btn">Visualizations</a>
+</nav>
