@@ -11,7 +11,7 @@
       margin: 0;
       background: #101827;
       color: white;
-      font-family: Arial, sans-serif;
+      font-family: Georgia, "Times New Roman", serif;
     }
 
     #app {
@@ -41,7 +41,9 @@
       border-bottom: 3px solid transparent;
       padding: 10px 22px;
       font-size: 16px;
+      font-family: Georgia, "Times New Roman", serif;
       cursor: pointer;
+      text-decoration: none;
     }
 
     .tab-btn:hover {
@@ -510,6 +512,7 @@
   <nav class="tabs">
     <button class="tab-btn active" data-tab="home">Home</button>
     <button class="tab-btn" data-tab="viz">Data Visualization</button>
+    <a href="timeline.html" class="tab-btn">Timeline</a>
   </nav>
   <section id="home" class="tab-panel active">
     <div id="app">
@@ -994,8 +997,7 @@
       ${fact("Type", show(dinosaur.type))}
       ${fact("Class", show(dinosaur.class))}
       ${fact("Family", show(dinosaur.family))}
-      ${fact("Range", `${maxMa}–${minMa} mya`)}
-      ${fact("On globe", `${occ.fromFrame}–${occ.toFrame} Ma`)}
+      ${fact("Alive Between", `${maxMa}–${minMa} MYA`)}
       ${fact("Paleo-coords", coords)}
     </dl>
 
@@ -1039,7 +1041,7 @@
   color: white;
   border-radius: 10px;
   z-index: 10;
-  font-family: sans-serif;
+  font-family: Georgia, "Times New Roman", serif;
   display: flex;
   flex-direction: column;
   align-items: center;
