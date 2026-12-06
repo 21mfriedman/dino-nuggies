@@ -156,758 +156,790 @@
 </style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="now" aria-live="polite">
-      <div class="ma" id="nowMa">—</div>
-      <div class="sub" id="nowSub"></div>
-    </div>
-    <div class="controls">
-      <select id="diet" aria-label="Filter by diet">
-        <option value="">All diets</option>
-        <option value="herbivorous">Herbivores</option>
-        <option value="carnivorous">Carnivores</option>
-        <option value="omnivorous">Omnivores</option>
-      </select>
-      <div class="zoom" role="group" aria-label="Zoom">
-        <button id="zoomOut" title="Zoom out (−)">−</button>
-        <button id="zoomReset" title="Current zoom · click to reset (0)">1×</button>
-        <button id="zoomIn" title="Zoom in (+)">+</button>
-      </div>
-    </div>
-  </header>
-
-  <div class="legend" id="legend"></div>
-
-  <main id="main">
-    <div id="scroller">
-      <div id="canvas">
-        <div id="bands"></div>
-        <div id="axis">
-          <div class="row" id="periodRow"></div>
-          <div class="row" id="epochRow"></div>
-          <div class="row" id="tickRow"></div>
+    <div id="header-placeholder"></div>
+    <header class="topbar">
+        <div class="now" aria-live="polite">
+            <div class="ma" id="nowMa">—</div>
+            <div class="sub" id="nowSub"></div>
         </div>
-        <div id="bars"></div>
-      </div>
-    </div>
-    <div id="axisLabels"></div>
-    <button class="edge left" id="arrowL" aria-label="Scroll to older times">
-      <span class="chev">‹</span><span class="lbl">Older</span>
-    </button>
-    <button class="edge right" id="arrowR" aria-label="Scroll to younger times">
-      <span class="chev">›</span><span class="lbl">Younger</span>
-    </button>
-    <aside id="panel" aria-label="Dinosaur details"></aside>
-    <div id="status">Loading dinosaurs…</div>
-    <div id="toast"></div>
-  </main>
+        <div class="controls">
+            <select id="diet" aria-label="Filter by diet">
+                <option value="">All diets</option>
+                <option value="herbivorous">Herbivores</option>
+                <option value="carnivorous">Carnivores</option>
+                <option value="omnivorous">Omnivores</option>
+            </select>
+            <div class="zoom" role="group" aria-label="Zoom">
+                <button id="zoomOut" title="Zoom out (−)">−</button>
+                <button id="zoomReset" title="Current zoom · click to reset (0)">1×</button>
+                <button id="zoomIn" title="Zoom in (+)">+</button>
+            </div>
+        </div>
+    </header>
 
-  <div id="tooltip"></div>
+    <div class="legend" id="legend"></div>
 
-<script type="module">
-import { csvParse } from "https://cdn.jsdelivr.net/npm/d3-dsv@3/+esm";
+    <main id="main">
+        <div id="scroller">
+            <div id="canvas">
+                <div id="bands"></div>
+                <div id="axis">
+                    <div class="row" id="periodRow"></div>
+                    <div class="row" id="epochRow"></div>
+                    <div class="row" id="tickRow"></div>
+                </div>
+                <div id="bars"></div>
+            </div>
+        </div>
+        <div id="axisLabels"></div>
+        <button class="edge left" id="arrowL" aria-label="Scroll to older times">
+            <span class="chev">‹</span><span class="lbl">Older</span>
+        </button>
+        <button class="edge right" id="arrowR" aria-label="Scroll to younger times">
+            <span class="chev">›</span><span class="lbl">Younger</span>
+        </button>
+        <aside id="panel" aria-label="Dinosaur details"></aside>
+        <div id="status">Loading dinosaurs…</div>
+        <div id="toast"></div>
+    </main>
 
-// ------------------------------------------------------------
-// CONFIG
-const CONFIG = {
-  DATA_DIR: "data/raw/",  // relative so it always works
-  PX_PER_MA: 40, // HORIZONTAL SCALE: pixels per million years
-  ZOOM_STEP: 1.5, // each +/- click multiplies/divides the scale by this
-  MIN_PX_PER_MA: 3,
-  MAX_PX_PER_MA: 400,
-  LANE_HEIGHT: 24, // vertical spacing between rows of bars
-  BAR_HEIGHT: 20,
-  BAR_GAP: 3, // visible gap (px) between bars that touch end-to-end in a row
-  MIN_BAR_WIDTH: 10, // very short-lived dinosaurs still get a clickable bar
-  START_MA: null,  // Ma to center on at load; null = start at the oldest edge
-  TICK_MIN_SPACING: 90, // px; tick interval grows until labels are at least this far apart
-};
+    <div id="tooltip"></div>
 
-// Groups used for colours + legend filters
-const GROUPS = [
-  { key: "large theropod", label: "Large theropods",   color: "#ef6a4c" },
-  { key: "small theropod", label: "Small theropods",   color: "#f4b23e" },
-  { key: "sauropod",       label: "Sauropods",          color: "#5cc48a" },
-  { key: "ornithopod",     label: "Ornithopods",        color: "#45b4dc" },
-  { key: "ceratopsian",    label: "Ceratopsians",       color: "#b78be6" },
-  { key: "armored",        label: "Armored dinosaurs",  color: "#d6a477" },
-  { key: "other",          label: "Other dinosaurs",    color: "#e88bb8" },
-  { key: "unknown",        label: "Unknown type",       color: "#9aa5b4" },
-];
-const GROUP = Object.fromEntries(GROUPS.map(g => [g.key, g]));
+    <script type="module">
+        import { csvParse } from "https://cdn.jsdelivr.net/npm/d3-dsv@3/+esm";
 
-// Geologic time (ICS chart), oldest first. Colours are the standard period colours.
-const PERIODS = [
-  { name: "Permian",    start: 298.9, end: 251.9, color: "#f04028" },
-  { name: "Triassic",   start: 251.9, end: 201.4, color: "#812b92" },
-  { name: "Jurassic",   start: 201.4, end: 145.0, color: "#34b2c9" },
-  { name: "Cretaceous", start: 145.0, end: 66.0,  color: "#7fc64e" },
-  { name: "Paleogene",  start: 66.0,  end: 23.0,  color: "#fd9a52" },
-];
-const EPOCHS = [
-  { name: "Cisuralian",       start: 298.9, end: 273.0 },
-  { name: "Guadalupian",      start: 273.0, end: 259.5 },
-  { name: "Lopingian",        start: 259.5, end: 251.9 },
-  { name: "Early Triassic",   start: 251.9, end: 247.2 },
-  { name: "Middle Triassic",  start: 247.2, end: 237.0 },
-  { name: "Late Triassic",    start: 237.0, end: 201.4 },
-  { name: "Early Jurassic",   start: 201.4, end: 174.7 },
-  { name: "Middle Jurassic",  start: 174.7, end: 161.5 },
-  { name: "Late Jurassic",    start: 161.5, end: 145.0 },
-  { name: "Early Cretaceous", start: 145.0, end: 100.5 },
-  { name: "Late Cretaceous",  start: 100.5, end: 66.0 },
-  { name: "Paleocene",        start: 66.0,  end: 56.0 },
-  { name: "Eocene",           start: 56.0,  end: 33.9 },
-  { name: "Oligocene",        start: 33.9,  end: 23.0 },
-];
+        // ------------------------------------------------------------
+        // CONFIG
+        const CONFIG = {
+            DATA_DIR: "data/raw/",  // relative so it always works
+            PX_PER_MA: 40, // HORIZONTAL SCALE: pixels per million years
+            ZOOM_STEP: 1.5, // each +/- click multiplies/divides the scale by this
+            MIN_PX_PER_MA: 3,
+            MAX_PX_PER_MA: 400,
+            LANE_HEIGHT: 24, // vertical spacing between rows of bars
+            BAR_HEIGHT: 20,
+            BAR_GAP: 3, // visible gap (px) between bars that touch end-to-end in a row
+            MIN_BAR_WIDTH: 10, // very short-lived dinosaurs still get a clickable bar
+            START_MA: null,  // Ma to center on at load; null = start at the oldest edge
+            TICK_MIN_SPACING: 90, // px; tick interval grows until labels are at least this far apart
+        };
 
-// -----------------------------------------------------------
-// DOM + state
-const $ = s => document.querySelector(s);
-const main = $("#main"), scroller = $("#scroller"), canvasEl = $("#canvas"), barsEl = $("#bars");
-const bandsEl = $("#bands"), periodRow = $("#periodRow"), epochRow = $("#epochRow"), tickRow = $("#tickRow");
-const arrowL = $("#arrowL"), arrowR = $("#arrowR"), tooltip = $("#tooltip"), panel = $("#panel");
-const statusEl = $("#status"), toastEl = $("#toast"), dietEl = $("#diet");
+        // Groups used for colours + legend filters
+        const GROUPS = [
+            { key: "large theropod", label: "Large theropods", color: "#ef6a4c" },
+            { key: "small theropod", label: "Small theropods", color: "#f4b23e" },
+            { key: "sauropod", label: "Sauropods", color: "#5cc48a" },
+            { key: "ornithopod", label: "Ornithopods", color: "#45b4dc" },
+            { key: "ceratopsian", label: "Ceratopsians", color: "#b78be6" },
+            { key: "armored", label: "Armored dinosaurs", color: "#d6a477" },
+            { key: "other", label: "Other dinosaurs", color: "#e88bb8" },
+            { key: "unknown", label: "Unknown type", color: "#9aa5b4" },
+        ];
+        const GROUP = Object.fromEntries(GROUPS.map(g => [g.key, g]));
 
-const PAD_L = 72, PAD_R = 72;
-const AXIS_H = 70; // keep in sync with --axis-h
-const PANEL_W = 360; // keep in sync with --panel-w
-const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const behavior = reduceMotion ? "auto" : "smooth";
+        // Geologic time (ICS chart), oldest first. Colours are the standard period colours.
+        const PERIODS = [
+            { name: "Permian", start: 298.9, end: 251.9, color: "#f04028" },
+            { name: "Triassic", start: 251.9, end: 201.4, color: "#812b92" },
+            { name: "Jurassic", start: 201.4, end: 145.0, color: "#34b2c9" },
+            { name: "Cretaceous", start: 145.0, end: 66.0, color: "#7fc64e" },
+            { name: "Paleogene", start: 66.0, end: 23.0, color: "#fd9a52" },
+        ];
+        const EPOCHS = [
+            { name: "Cisuralian", start: 298.9, end: 273.0 },
+            { name: "Guadalupian", start: 273.0, end: 259.5 },
+            { name: "Lopingian", start: 259.5, end: 251.9 },
+            { name: "Early Triassic", start: 251.9, end: 247.2 },
+            { name: "Middle Triassic", start: 247.2, end: 237.0 },
+            { name: "Late Triassic", start: 237.0, end: 201.4 },
+            { name: "Early Jurassic", start: 201.4, end: 174.7 },
+            { name: "Middle Jurassic", start: 174.7, end: 161.5 },
+            { name: "Late Jurassic", start: 161.5, end: 145.0 },
+            { name: "Early Cretaceous", start: 145.0, end: 100.5 },
+            { name: "Late Cretaceous", start: 100.5, end: 66.0 },
+            { name: "Paleocene", start: 66.0, end: 56.0 },
+            { name: "Eocene", start: 56.0, end: 33.9 },
+            { name: "Oligocene", start: 33.9, end: 23.0 },
+        ];
 
-let px = CONFIG.PX_PER_MA;
-let DOMAIN_MAX = 255, DOMAIN_MIN = 63;
-let dinos = [], shown = [], boxes = [], shapes = new Map();
-let headerCells = [];
-let barsH = 0;
-let selected = null;
-const hiddenGroups = new Set();
+        // -----------------------------------------------------------
+        // DOM + state
+        const $ = s => document.querySelector(s);
+        const main = $("#main"), scroller = $("#scroller"), canvasEl = $("#canvas"), barsEl = $("#bars");
+        const bandsEl = $("#bands"), periodRow = $("#periodRow"), epochRow = $("#epochRow"), tickRow = $("#tickRow");
+        const arrowL = $("#arrowL"), arrowR = $("#arrowR"), tooltip = $("#tooltip"), panel = $("#panel");
+        const statusEl = $("#status"), toastEl = $("#toast"), dietEl = $("#diet");
 
-const X = ma => PAD_L + (DOMAIN_MAX - ma) * px;
-const MA = x => DOMAIN_MAX - (x - PAD_L) / px;
-const fmt = v => (Math.round(v * 10) / 10).toString();
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c =>
-  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const viewW = () => scroller.clientWidth - (selected ? PANEL_W : 0);
+        const PAD_L = 72, PAD_R = 72;
+        const AXIS_H = 70; // keep in sync with --axis-h
+        const PANEL_W = 360; // keep in sync with --panel-w
+        const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const behavior = reduceMotion ? "auto" : "smooth";
 
-function epochOf(ma) {
-  return EPOCHS.find(e => ma <= e.start && ma > e.end)?.name
-      ?? PERIODS.find(p => ma <= p.start && ma > p.end)?.name ?? "";
-}
+        let px = CONFIG.PX_PER_MA;
+        let DOMAIN_MAX = 255, DOMAIN_MIN = 63;
+        let dinos = [], shown = [], boxes = [], shapes = new Map();
+        let headerCells = [];
+        let barsH = 0;
+        let selected = null;
+        const hiddenGroups = new Set();
 
-function mixHex(a, b, t) {   // t = share of colour a
-  const h = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
-  const [A, B] = [h(a), h(b)];
-  return "#" + A.map((v, i) => Math.round(v * t + B[i] * (1 - t)).toString(16).padStart(2, "0")).join("");
-}
+        const X = ma => PAD_L + (DOMAIN_MAX - ma) * px;
+        const MA = x => DOMAIN_MAX - (x - PAD_L) / px;
+        const fmt = v => (Math.round(v * 10) / 10).toString();
+        const esc = s => String(s ?? "").replace(/[&<>"']/g, c =>
+            ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+        const viewW = () => scroller.clientWidth - (selected ? PANEL_W : 0);
 
-// Each period / sub-period name sits at the center of the view, like a sticky label,
-// until the edge of its section pushes it aside. Runs synchronously in the scroll handler.
-function positionHeaders() {
-  const sl = scroller.scrollLeft, vr = sl + scroller.clientWidth;
-  const center = sl + viewW() / 2;
-  for (const h of headerCells) {
-    if (h.r < sl || h.l > vr || h.r - h.l < h.w + 8) { h.span.style.visibility = "hidden"; continue; }
-    h.span.style.visibility = "";
-    const c = Math.min(h.r - h.w / 2 - 4, Math.max(h.l + h.w / 2 + 4, center));
-    h.span.style.transform = `translateX(${c - h.w / 2 - sl}px)`;
-  }
-}
-
-function groupOf(type) {
-  const t = (type || "").toLowerCase();
-  if (!t) return "unknown";
-  if (t.includes("theropod")) return t.includes("small") ? "small theropod" : "large theropod";
-  if (t.includes("sauropod")) return "sauropod";            // includes prosauropods
-  if (t.includes("ornithopod") || t.includes("ornithischian")) return "ornithopod";
-  if (t.includes("ceratops")) return "ceratopsian";
-  if (t.includes("armo")) return "armored";
-  return "other";                                           // early dinosaur, pachycephalosaur…
-}
-
-function mode(map) {
-  let best = "", n = 0;
-  for (const [k, v] of map) if (k && v > n) { best = k; n = v; }
-  return best;
-}
-const bump = (map, k) => map.set(k, (map.get(k) || 0) + 1);
-
-let toastTimer;
-function toast(msg) {
-  toastEl.textContent = msg;
-  toastEl.classList.add("show");
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2500);
-}
-
-// ------------------------------------------------------------------------------------------
-// Data
-async function loadCSV(file) {
-  const res = await fetch(CONFIG.DATA_DIR + file);
-  if (!res.ok) throw new Error(`${CONFIG.DATA_DIR + file} (HTTP ${res.status})`);
-  return csvParse(await res.text());
-}
-
-async function loadData() {
-  const [occ, jp, svgData, shapeRows] = await Promise.allSettled([
-    loadCSV("dinosaurs.csv"),
-    loadCSV("jurassic_park.csv"),
-    loadCSV("dinosaur_svg_data.csv"),
-    loadCSV("shapes.csv"),
-  ]);
-  if (occ.status === "rejected") throw occ.reason;
-  for (const r of [jp, svgData, shapeRows])
-    if (r.status === "rejected") console.warn("Optional data missing:", r.reason);
-
-  const jpBy = new Map((jp.value ?? []).map(r => [r.name.toLowerCase(), r]));
-  const svgBy = new Map((svgData.value ?? []).map(r => [r.dinosaur_name.toLowerCase(), r]));
-  shapes = new Map((shapeRows.value ?? []).map(r => [r.bodyshape, r]));
-
-  // One bar per dinosaur name; its range spans all of its fossil occurrences.
-  const byName = new Map();
-  for (const r of occ.value) {
-    const maxMa = parseFloat(r.max_ma), minMa = parseFloat(r.min_ma);
-    if (!r.name || !isFinite(maxMa) || !isFinite(minMa)) continue;
-    let d = byName.get(r.name);
-    if (!d) {
-      d = { name: r.name, maxMa, minMa, n: 0, regions: new Map(), diets: new Map(), types: new Map(),
-            classes: new Map(), families: new Map(), lengths: new Map(), occ: [] };
-      byName.set(r.name, d);
-    }
-    d.maxMa = Math.max(d.maxMa, maxMa);
-    d.minMa = Math.min(d.minMa, minMa);
-    d.n++;
-    d.occ.push(r.occurrence_no);
-    bump(d.regions, r.region); bump(d.diets, r.diet); bump(d.types, r.type);
-    bump(d.classes, r.class); bump(d.families, r.family); bump(d.lengths, r.length_m);
-  }
-
-  dinos = [...byName.values()].map(d => {
-    const key = d.name.toLowerCase();
-    const j = jpBy.get(key), s = svgBy.get(key);
-    const type = mode(d.types) || j?.type || s?.bodyshape || "";
-    const len = mode(d.lengths);
-    return {
-      name: d.name, maxMa: d.maxMa, minMa: d.minMa, n: d.n, occ: d.occ,
-      regions: [...d.regions].filter(([k]) => k).sort((a, b) => b[1] - a[1]).map(([k]) => k),
-      diet: mode(d.diets) || j?.diet || "unknown",
-      type, group: groupOf(type),
-      cls: mode(d.classes), family: mode(d.families),
-      length: len ? `${len} m` : (j?.length || ""),
-      jp: j, svg: s, el: null,
-    };
-  });
-
-  DOMAIN_MAX = Math.ceil(Math.max(...dinos.map(d => d.maxMa)) / 5) * 5;
-  DOMAIN_MIN = Math.floor(Math.min(...dinos.map(d => d.minMa))) - 3;
-}
-
-// ------------------------------------------------------------------------
-// Building + layout
-function buildBars() {
-  const counts = {};
-  for (const d of dinos) counts[d.group] = (counts[d.group] || 0) + 1;
-  const legend = $("#legend");
-  for (const g of GROUPS) {
-    if (!counts[g.key]) continue;
-    const b = document.createElement("button");
-    b.className = "chip";
-    b.title = "Click to show/hide · double-click to show only this group";
-    b.innerHTML = `<span class="sw" style="background:${g.color}"></span>${g.label}<span class="n">${counts[g.key]}</span>`;
-    b.onclick = () => { hiddenGroups.has(g.key) ? hiddenGroups.delete(g.key) : hiddenGroups.add(g.key); syncChips(); rerender(); };
-    b.ondblclick = () => {
-      hiddenGroups.clear();
-      for (const o of GROUPS) if (o.key !== g.key) hiddenGroups.add(o.key);
-      syncChips(); rerender();
-    };
-    b.dataset.group = g.key;
-    legend.appendChild(b);
-  }
-}
-
-function syncChips() {
-  document.querySelectorAll(".chip").forEach(c => c.classList.toggle("off", hiddenGroups.has(c.dataset.group)));
-}
-
-const passes = d => !hiddenGroups.has(d.group) && (!dietEl.value || d.diet === dietEl.value);
-
-// Dinosaurs of the same colour group with identical ranges share one box.
-// Rows are numbered from the center out: 0, +1, −1, +2, −2 …
-//   Phase 1 (fewest rows): sweep oldest → youngest; each box takes the most central free row.
-//            This always uses the minimum possible number of rows, so it fixes the height.
-//   Phase 2 (better center): without adding rows, longest-lived first, move each box into a more
-//            central row if it fits there, or swap it with shorter boxes in that row when those
-//            fit where it was. Gaps near the center get filled and longer bars drift inward.
-const laneAt = k => (k === 0 ? 0 : k % 2 ? (k + 1) / 2 : -k / 2);
-const overlaps = (a, b) => a.x < b.x + b.w - 0.5 && b.x < a.x + a.w - 0.5;
-const dur = b => b.maxMa - b.minMa;
-
-function layout() {
-  shown = dinos.filter(passes);
-  const byKey = new Map();
-  for (const d of shown) {
-    const k = `${d.group}|${d.maxMa}|${d.minMa}`;
-    let b = byKey.get(k);
-    if (!b) byKey.set(k, b = { group: d.group, maxMa: d.maxMa, minMa: d.minMa, members: [] });
-    b.members.push(d);
-    d.box = b;
-  }
-  boxes = [...byKey.values()];
-  for (const b of boxes) {
-    b.members.sort((a, c) => a.name.localeCompare(c.name));
-    b.x = X(b.maxMa);
-    b.w = Math.max(CONFIG.MIN_BAR_WIDTH, dur(b) * px);
-  }
-
-  const lanes = new Map(); // row -> Set of boxes
-  const row = L => lanes.get(L) ?? lanes.set(L, new Set()).get(L);
-  const put = (b, L) => { row(L).add(b); b.lane = L; };
-  const fits = (b, L, ignore) => { for (const o of row(L)) if (o !== ignore && overlaps(b, o)) return false; return true; };
-
-  // Phase 1
-  for (const b of [...boxes].sort((a, c) => a.x - c.x || dur(c) - dur(a))) {
-    for (let k = 0; ; k++) if (fits(b, laneAt(k))) { put(b, laneAt(k)); break; }
-  }
-
-  // Phase 2 (each change lowers the sum of duration × |row|, so this always ends)
-  const longestFirst = [...boxes].sort((a, c) => dur(c) - dur(a) || a.x - c.x);
-  for (let pass = 0; pass < 30; pass++) {
-    let changed = false;
-    for (const b of longestFirst) {
-      const cur = b.lane;
-      for (let k = 0; Math.abs(laneAt(k)) < Math.abs(cur); k++) {
-        const L = laneAt(k);
-        const hit = [...row(L)].filter(o => overlaps(b, o));
-        if (!hit.length) {
-          row(cur).delete(b); put(b, L); changed = true; break;
+        function epochOf(ma) {
+            return EPOCHS.find(e => ma <= e.start && ma > e.end)?.name
+                ?? PERIODS.find(p => ma <= p.start && ma > p.end)?.name ?? "";
         }
-        if (hit.every(o => dur(o) < dur(b)) && hit.every(o => fits(o, cur, b))) {
-          row(cur).delete(b);
-          for (const o of hit) { row(L).delete(o); put(o, cur); }
-          put(b, L);
-          changed = true;
-          break;
+
+        function mixHex(a, b, t) {   // t = share of colour a
+            const h = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+            const [A, B] = [h(a), h(b)];
+            return "#" + A.map((v, i) => Math.round(v * t + B[i] * (1 - t)).toString(16).padStart(2, "0")).join("");
         }
-      }
-    }
-    if (!changed) break;
-  }
 
-  let reach = 0;
-  for (const b of boxes) reach = Math.max(reach, Math.abs(b.lane));
-  const contentH = (2 * reach + 1) * CONFIG.LANE_HEIGHT + 40;
-  barsH = Math.max(contentH, scroller.clientHeight - AXIS_H);
-  for (const b of boxes) b.y = barsH / 2 + b.lane * CONFIG.LANE_HEIGHT - CONFIG.BAR_HEIGHT / 2;
-}
+        // Each period / sub-period name sits at the center of the view, like a sticky label,
+        // until the edge of its section pushes it aside. Runs synchronously in the scroll handler.
+        function positionHeaders() {
+            const sl = scroller.scrollLeft, vr = sl + scroller.clientWidth;
+            const center = sl + viewW() / 2;
+            for (const h of headerCells) {
+                if (h.r < sl || h.l > vr || h.r - h.l < h.w + 8) { h.span.style.visibility = "hidden"; continue; }
+                h.span.style.visibility = "";
+                const c = Math.min(h.r - h.w / 2 - 4, Math.max(h.l + h.w / 2 + 4, center));
+                h.span.style.transform = `translateX(${c - h.w / 2 - sl}px)`;
+            }
+        }
 
-function tickInterval() {
-  for (const s of [0.5, 1, 2, 5, 10, 20, 25, 50, 100]) if (s * px >= CONFIG.TICK_MIN_SPACING) return s;
-  return 100;
-}
+        function groupOf(type) {
+            const t = (type || "").toLowerCase();
+            if (!t) return "unknown";
+            if (t.includes("theropod")) return t.includes("small") ? "small theropod" : "large theropod";
+            if (t.includes("sauropod")) return "sauropod";            // includes prosauropods
+            if (t.includes("ornithopod") || t.includes("ornithischian")) return "ornithopod";
+            if (t.includes("ceratops")) return "ceratopsian";
+            if (t.includes("armo")) return "armored";
+            return "other";                                           // early dinosaur, pachycephalosaur…
+        }
 
-function drawAxisAndBands(totalW) {
-  const maLeft = MA(0), maRight = MA(totalW);
-  const clip = list => list
-    .filter(p => p.start > maRight && p.end < maLeft)
-    .map(p => ({ ...p, x0: Math.max(0, X(p.start)), x1: Math.min(totalW, X(p.end)) }));
+        function mode(map) {
+            let best = "", n = 0;
+            for (const [k, v] of map) if (k && v > n) { best = k; n = v; }
+            return best;
+        }
+        const bump = (map, k) => map.set(k, (map.get(k) || 0) + 1);
 
-  const periods = clip(PERIODS);
-  const periodColor = ma => {
-    const p = PERIODS.find(p => ma <= p.start && ma > p.end);
-    return p ? mixHex(p.color, "#101827", 0.42) : "#101827";
-  };
-  const epochs = clip(EPOCHS);
-  const cell = c => `<div class="cell" style="left:${c.x0}px;width:${c.x1 - c.x0}px;background:${periodColor((c.start + c.end) / 2)}"></div>`;
-  periodRow.innerHTML = periods.map(cell).join("");
-  epochRow.innerHTML = epochs.map(cell).join("");
+        let toastTimer;
+        function toast(msg) {
+            toastEl.textContent = msg;
+            toastEl.classList.add("show");
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2500);
+        }
 
-  const labels = $("#axisLabels");
-  labels.innerHTML = periods.map(p => `<span class="hlabel period">${p.name}</span>`).join("") +
-                     epochs.map(e => `<span class="hlabel epoch">${e.name}</span>`).join("");
-  labels.style.width = `${scroller.clientWidth}px`;
-  headerCells = [...periods, ...epochs].map((c, i) => {
-    const span = labels.children[i];
-    return { span, l: c.x0, r: c.x1, w: span.offsetWidth };
-  });
-  bandsEl.innerHTML = periods.map(p =>
-    `<div class="band" style="left:${p.x0}px;width:${p.x1 - p.x0}px;background:${p.color}14"></div>`).join("");
+        // ------------------------------------------------------------------------------------------
+        // Data
+        async function loadCSV(file) {
+            const res = await fetch(CONFIG.DATA_DIR + file);
+            if (!res.ok) throw new Error(`${CONFIG.DATA_DIR + file} (HTTP ${res.status})`);
+            return csvParse(await res.text());
+        }
 
-  // Major ticks with labels; minor ticks + grid lines as repeating backgrounds (cheap at any zoom).
-  const s = tickInterval();
-  const first = Math.floor(DOMAIN_MAX / s);
-  const last = Math.ceil(DOMAIN_MIN / s);
-  let html = "";
-  for (let k = first; k >= last; k--) {
-    const m = k * s;
-    html += `<div class="tick" style="left:${X(m)}px"><span>${s < 1 ? m.toFixed(1) : m} Ma</span></div>`;
-  }
-  tickRow.innerHTML = html;
-  const x0 = X(first * s);
-  const minor = s * px / 5;
-  tickRow.style.backgroundImage = "linear-gradient(to right, rgba(255,255,255,0.35) 1px, transparent 1px)";
-  tickRow.style.backgroundSize = `${minor}px 6px`;
-  tickRow.style.backgroundPosition = `${x0}px bottom`;
-  barsEl.style.backgroundImage = "linear-gradient(to right, rgba(255,255,255,0.06) 1px, transparent 1px)";
-  barsEl.style.backgroundSize = `${s * px}px 100%`;
-  barsEl.style.backgroundPosition = `${x0}px 0`;
-}
+        async function loadData() {
+            const [occ, jp, svgData, shapeRows] = await Promise.allSettled([
+                loadCSV("dinosaurs.csv"),
+                loadCSV("jurassic_park.csv"),
+                loadCSV("dinosaur_svg_data.csv"),
+                loadCSV("shapes.csv"),
+            ]);
+            if (occ.status === "rejected") throw occ.reason;
+            for (const r of [jp, svgData, shapeRows])
+                if (r.status === "rejected") console.warn("Optional data missing:", r.reason);
 
-function render() {
-  layout();
-  const totalW = X(DOMAIN_MIN) + PAD_R;
-  canvasEl.style.width = `${totalW}px`;
-  canvasEl.style.height = `${AXIS_H + barsH}px`;
-  barsEl.style.height = `${barsH}px`;
-  for (const g of [periodRow, epochRow, tickRow]) g.style.width = `${totalW}px`;
-  bandsEl.style.width = `${totalW}px`;
+            const jpBy = new Map((jp.value ?? []).map(r => [r.name.toLowerCase(), r]));
+            const svgBy = new Map((svgData.value ?? []).map(r => [r.dinosaur_name.toLowerCase(), r]));
+            shapes = new Map((shapeRows.value ?? []).map(r => [r.bodyshape, r]));
 
-  const frag = document.createDocumentFragment();
-  for (const b of boxes) {
-    const el = document.createElement("div");
-    el.className = "bar";
-    el.style.cssText = `left:${b.x}px;top:${b.y}px;width:${b.w > 2 * CONFIG.BAR_GAP ? b.w - CONFIG.BAR_GAP : b.w}px;background:${GROUP[b.group].color}`;
-    el.innerHTML = `<span class="label">${b.members
-      .map((d, i) => `<span class="nm" data-i="${i}">${esc(d.name)}</span>`)
-      .join('<span class="sep"> · </span>')}</span>`;
-    el._b = b;
-    b.el = el;
-    frag.appendChild(el);
-  }
-  barsEl.replaceChildren(frag);
-  if (selected) {
-    if (shown.includes(selected)) highlight(selected);
-    else select(null);
-  }
-  drawAxisAndBands(totalW);
-  const z = px / CONFIG.PX_PER_MA;
-  $("#zoomReset").textContent = `${z < 1 ? +z.toPrecision(2) : Math.round(z * 10) / 10}×`;
-}
+            // One bar per dinosaur name; its range spans all of its fossil occurrences.
+            const byName = new Map();
+            for (const r of occ.value) {
+                const maxMa = parseFloat(r.max_ma), minMa = parseFloat(r.min_ma);
+                if (!r.name || !isFinite(maxMa) || !isFinite(minMa)) continue;
+                let d = byName.get(r.name);
+                if (!d) {
+                    d = {
+                        name: r.name, maxMa, minMa, n: 0, regions: new Map(), diets: new Map(), types: new Map(),
+                        classes: new Map(), families: new Map(), lengths: new Map(), occ: []
+                    };
+                    byName.set(r.name, d);
+                }
+                d.maxMa = Math.max(d.maxMa, maxMa);
+                d.minMa = Math.min(d.minMa, minMa);
+                d.n++;
+                d.occ.push(r.occurrence_no);
+                bump(d.regions, r.region); bump(d.diets, r.diet); bump(d.types, r.type);
+                bump(d.classes, r.class); bump(d.families, r.family); bump(d.lengths, r.length_m);
+            }
 
-// Re-layout while keeping the time under the screen center where it was.
-function rerender(anchorMa = MA(scroller.scrollLeft + viewW() / 2)) {
-  render();
-  const left = X(anchorMa) - viewW() / 2;
-  scroller.scrollLeft = left;
-  fitVertical(left, "auto");
-  onScroll();
-}
+            dinos = [...byName.values()].map(d => {
+                const key = d.name.toLowerCase();
+                const j = jpBy.get(key), s = svgBy.get(key);
+                const type = mode(d.types) || j?.type || s?.bodyshape || "";
+                const len = mode(d.lengths);
+                return {
+                    name: d.name, maxMa: d.maxMa, minMa: d.minMa, n: d.n, occ: d.occ,
+                    regions: [...d.regions].filter(([k]) => k).sort((a, b) => b[1] - a[1]).map(([k]) => k),
+                    diet: mode(d.diets) || j?.diet || "unknown",
+                    type, group: groupOf(type),
+                    cls: mode(d.classes), family: mode(d.families),
+                    length: len ? `${len} m` : (j?.length || ""),
+                    jp: j, svg: s, el: null,
+                };
+            });
 
-// ------------------------------------------------------------------------------------------
-// Navigation
-// Y range (in bar coordinates) of bars that are alive inside [left, right] px
-function occupiedY(left, right) {
-  let lo = Infinity, hi = -Infinity;
-  for (const b of boxes) if (b.x < right && b.x + b.w > left) {
-    lo = Math.min(lo, b.y); hi = Math.max(hi, b.y + CONFIG.BAR_HEIGHT);
-  }
-  return lo <= hi ? [lo, hi] : null;
-}
+            DOMAIN_MAX = Math.ceil(Math.max(...dinos.map(d => d.maxMa)) / 5) * 5;
+            DOMAIN_MIN = Math.floor(Math.min(...dinos.map(d => d.minMa))) - 3;
+        }
 
-// Keep the dinosaurs alive in the destination window vertically in view.
-function verticalTarget(left) {
-  const r = occupiedY(left, left + viewW());
-  const viewH = scroller.clientHeight - AXIS_H;
-  const cur = scroller.scrollTop;
-  if (!r) return cur;
-  const [lo, hi] = r;
-  if (hi - lo <= viewH) return (lo + hi) / 2 - viewH / 2;  // if the whole cluster fits: center it
-  if (cur + viewH > lo && cur < hi) return cur;  // if we're already looking at part of it
-  return (lo + hi) / 2 - viewH / 2;
-}
+        // ------------------------------------------------------------------------
+        // Building + layout
+        function buildBars() {
+            const counts = {};
+            for (const d of dinos) counts[d.group] = (counts[d.group] || 0) + 1;
+            const legend = $("#legend");
+            for (const g of GROUPS) {
+                if (!counts[g.key]) continue;
+                const b = document.createElement("button");
+                b.className = "chip";
+                b.title = "Click to show/hide · double-click to show only this group";
+                b.innerHTML = `<span class="sw" style="background:${g.color}"></span>${g.label}<span class="n">${counts[g.key]}</span>`;
+                b.onclick = () => { hiddenGroups.has(g.key) ? hiddenGroups.delete(g.key) : hiddenGroups.add(g.key); syncChips(); rerender(); };
+                b.ondblclick = () => {
+                    hiddenGroups.clear();
+                    for (const o of GROUPS) if (o.key !== g.key) hiddenGroups.add(o.key);
+                    syncChips(); rerender();
+                };
+                b.dataset.group = g.key;
+                legend.appendChild(b);
+            }
+        }
 
-function fitVertical(left, how = behavior) {
-  scroller.scrollTo({ top: verticalTarget(left), behavior: how });
-}
+        function syncChips() {
+            document.querySelectorAll(".chip").forEach(c => c.classList.toggle("off", hiddenGroups.has(c.dataset.group)));
+        }
 
-function goTo(left) {
-  const maxLeft = scroller.scrollWidth - scroller.clientWidth;
-  left = Math.max(0, Math.min(maxLeft, left));
-  scroller.scrollTo({ left, top: verticalTarget(left), behavior });
-}
+        const passes = d => !hiddenGroups.has(d.group) && (!dietEl.value || d.diet === dietEl.value);
 
-const page = dir => goTo(scroller.scrollLeft + dir * viewW() * 0.75);
-arrowL.onclick = () => page(-1);
-arrowR.onclick = () => page(1);
+        // Dinosaurs of the same colour group with identical ranges share one box.
+        // Rows are numbered from the center out: 0, +1, −1, +2, −2 …
+        //   Phase 1 (fewest rows): sweep oldest → youngest; each box takes the most central free row.
+        //            This always uses the minimum possible number of rows, so it fixes the height.
+        //   Phase 2 (better center): without adding rows, longest-lived first, move each box into a more
+        //            central row if it fits there, or swap it with shorter boxes in that row when those
+        //            fit where it was. Gaps near the center get filled and longer bars drift inward.
+        const laneAt = k => (k === 0 ? 0 : k % 2 ? (k + 1) / 2 : -k / 2);
+        const overlaps = (a, b) => a.x < b.x + b.w - 0.5 && b.x < a.x + a.w - 0.5;
+        const dur = b => b.maxMa - b.minMa;
 
-function zoom(factor, screenX = viewW() / 2) {
-  const next = Math.min(CONFIG.MAX_PX_PER_MA, Math.max(CONFIG.MIN_PX_PER_MA, px * factor));
-  if (next === px) return;
-  const anchorMa = MA(scroller.scrollLeft + screenX);
-  px = next;
-  render();
-  scroller.scrollLeft = X(anchorMa) - screenX;
-  fitVertical(scroller.scrollLeft, "auto");
-  onScroll();
-}
-$("#zoomIn").onclick = () => zoom(CONFIG.ZOOM_STEP);
-$("#zoomOut").onclick = () => zoom(1 / CONFIG.ZOOM_STEP);
-$("#zoomReset").onclick = () => zoom(CONFIG.PX_PER_MA / px);
+        function layout() {
+            shown = dinos.filter(passes);
+            const byKey = new Map();
+            for (const d of shown) {
+                const k = `${d.group}|${d.maxMa}|${d.minMa}`;
+                let b = byKey.get(k);
+                if (!b) byKey.set(k, b = { group: d.group, maxMa: d.maxMa, minMa: d.minMa, members: [] });
+                b.members.push(d);
+                d.box = b;
+            }
+            boxes = [...byKey.values()];
+            for (const b of boxes) {
+                b.members.sort((a, c) => a.name.localeCompare(c.name));
+                b.x = X(b.maxMa);
+                b.w = Math.max(CONFIG.MIN_BAR_WIDTH, dur(b) * px);
+            }
 
-scroller.addEventListener("wheel", e => {
-  if (!(e.ctrlKey || e.metaKey)) return;
-  e.preventDefault();
-  const r = scroller.getBoundingClientRect();
-  zoom(Math.exp(-e.deltaY * 0.002), e.clientX - r.left);
-}, { passive: false });
+            const lanes = new Map(); // row -> Set of boxes
+            const row = L => lanes.get(L) ?? lanes.set(L, new Set()).get(L);
+            const put = (b, L) => { row(L).add(b); b.lane = L; };
+            const fits = (b, L, ignore) => { for (const o of row(L)) if (o !== ignore && overlaps(b, o)) return false; return true; };
 
-// Header readout, arrow visibility; auto re-center if the view is empty.
-let raf = 0, idle = 0;
-function onScroll() {
-  if (raf) return;
-  raf = requestAnimationFrame(() => {
-    raf = 0;
-    const sl = scroller.scrollLeft;
-    const maxLeft = scroller.scrollWidth - scroller.clientWidth;
-    arrowL.classList.toggle("hidden", sl <= 2);
-    arrowR.classList.toggle("hidden", sl >= maxLeft - 2);
+            // Phase 1
+            for (const b of [...boxes].sort((a, c) => a.x - c.x || dur(c) - dur(a))) {
+                for (let k = 0; ; k++) if (fits(b, laneAt(k))) { put(b, laneAt(k)); break; }
+            }
 
-    const c = MA(sl + viewW() / 2);
-    let alive = 0;
-    for (const d of shown) if (d.maxMa >= c && d.minMa <= c) alive++;
-    $("#nowMa").textContent = `${fmt(c)} million years ago`;
-    $("#nowSub").textContent = `${epochOf(c)} · ${alive} dinosaur${alive === 1 ? "" : "s"} shown alive now`;
+            // Phase 2 (each change lowers the sum of duration × |row|, so this always ends)
+            const longestFirst = [...boxes].sort((a, c) => dur(c) - dur(a) || a.x - c.x);
+            for (let pass = 0; pass < 30; pass++) {
+                let changed = false;
+                for (const b of longestFirst) {
+                    const cur = b.lane;
+                    for (let k = 0; Math.abs(laneAt(k)) < Math.abs(cur); k++) {
+                        const L = laneAt(k);
+                        const hit = [...row(L)].filter(o => overlaps(b, o));
+                        if (!hit.length) {
+                            row(cur).delete(b); put(b, L); changed = true; break;
+                        }
+                        if (hit.every(o => dur(o) < dur(b)) && hit.every(o => fits(o, cur, b))) {
+                            row(cur).delete(b);
+                            for (const o of hit) { row(L).delete(o); put(o, cur); }
+                            put(b, L);
+                            changed = true;
+                            break;
+                        }
+                    }
+                }
+                if (!changed) break;
+            }
 
-  });
-  positionHeaders();
-  tooltip.style.display = "none";
-  clearTimeout(idle);
-  idle = setTimeout(() => {
-    if (dragging) return;
-    const top = scroller.scrollTop, h = scroller.clientHeight - AXIS_H;
-    const left = scroller.scrollLeft, right = left + viewW();
-    const anyVisible = boxes.some(b => b.x < right && b.x + b.w > left && b.y + CONFIG.BAR_HEIGHT > top && b.y < top + h);
-    if (!anyVisible) fitVertical(left);
-  }, 250);
-}
-scroller.addEventListener("scroll", onScroll, { passive: true });
+            let reach = 0;
+            for (const b of boxes) reach = Math.max(reach, Math.abs(b.lane));
+            const contentH = (2 * reach + 1) * CONFIG.LANE_HEIGHT + 40;
+            barsH = Math.max(contentH, scroller.clientHeight - AXIS_H);
+            for (const b of boxes) b.y = barsH / 2 + b.lane * CONFIG.LANE_HEIGHT - CONFIG.BAR_HEIGHT / 2;
+        }
 
-// Click-and-drag panning (mouse only; touch scrolls natively)
-let dragging = null, dragMoved = false;
-scroller.addEventListener("pointerdown", e => {
-  if (e.pointerType !== "mouse" || e.button !== 0) return;
-  dragging = { x: e.clientX, y: e.clientY, l: scroller.scrollLeft, t: scroller.scrollTop };
-  dragMoved = false;
-});
-window.addEventListener("pointermove", e => {
-  if (!dragging) return;
-  const dx = e.clientX - dragging.x, dy = e.clientY - dragging.y;
-  if (!dragMoved && Math.hypot(dx, dy) < 4) return;
-  dragMoved = true;
-  scroller.classList.add("dragging");
-  scroller.scrollLeft = dragging.l - dx;
-  scroller.scrollTop = dragging.t - dy;
-});
-window.addEventListener("pointerup", () => {
-  dragging = null;
-  scroller.classList.remove("dragging");
-});
+        function tickInterval() {
+            for (const s of [0.5, 1, 2, 5, 10, 20, 25, 50, 100]) if (s * px >= CONFIG.TICK_MIN_SPACING) return s;
+            return 100;
+        }
 
-// Keyboard
-window.addEventListener("keydown", e => {
-  if (e.target.matches("input, select, textarea")) {
-    if (e.key === "Escape") e.target.blur();
-    return;
-  }
-  const keys = {
-    ArrowLeft: () => page(-1), ArrowRight: () => page(1),
-    Home: () => goTo(0), End: () => goTo(Infinity),
-    "+": () => zoom(CONFIG.ZOOM_STEP), "=": () => zoom(CONFIG.ZOOM_STEP),
-    "-": () => zoom(1 / CONFIG.ZOOM_STEP), "0": () => zoom(CONFIG.PX_PER_MA / px),
-    Escape: () => select(null),
-  };
-  if (keys[e.key]) { e.preventDefault(); keys[e.key](); }
-});
+        function drawAxisAndBands(totalW) {
+            const maLeft = MA(0), maRight = MA(totalW);
+            const clip = list => list
+                .filter(p => p.start > maRight && p.end < maLeft)
+                .map(p => ({ ...p, x0: Math.max(0, X(p.start)), x1: Math.min(totalW, X(p.end)) }));
 
-// --------------------------------------------------------------------------------------
-// Hover tooltip + click detail panel
-function silhouette(d, color) {
-  const shp = d.svg && shapes.get(d.svg.bodyshape);
-  if (!shp) return "";
-  return `<svg viewBox="${esc(shp.viewbox)}" preserveAspectRatio="xMinYMax meet"><path d="${esc(shp.svg_path_d)}" fill="${color}"/></svg>`;
-}
+            const periods = clip(PERIODS);
+            const periodColor = ma => {
+                const p = PERIODS.find(p => ma <= p.start && ma > p.end);
+                return p ? mixHex(p.color, "#101827", 0.42) : "#101827";
+            };
+            const epochs = clip(EPOCHS);
+            const cell = c => `<div class="cell" style="left:${c.x0}px;width:${c.x1 - c.x0}px;background:${periodColor((c.start + c.end) / 2)}"></div>`;
+            periodRow.innerHTML = periods.map(cell).join("");
+            epochRow.innerHTML = epochs.map(cell).join("");
 
-// Hovering a name shows that dinosaur; hovering elsewhere on a shared box lists everyone in it.
-let tipKey = null;
-function tipFor(d, b) {
-  const g = GROUP[b.group];
-  const others = b.members.length - 1;
-  return `
-    <div class="t-name">${esc(d.name)}</div>
-    <div>${fmt(d.maxMa)}–${fmt(d.minMa)} Ma <span class="t-meta">(${fmt(d.maxMa - d.minMa)} million years)</span></div>
-    <div class="t-meta"><span style="color:${g.color}">●</span> ${esc(d.type || "unknown type")} · ${esc(d.diet)}</div>
-    <div class="t-meta">${d.n} fossil occurrence${d.n === 1 ? "" : "s"}${d.regions[0] ? " · " + esc(d.regions[0]) : ""}</div>
-    ${silhouette(d, g.color)}
-    ${others ? `<div class="t-meta">Shares this bar with ${others} other${others === 1 ? "" : "s"}</div>` : ""}
-    <div class="t-hint">Click for details</div>`;
-}
-function tipForBox(b) {
-  const g = GROUP[b.group];
-  const names = b.members.slice(0, 12).map(d => esc(d.name)).join(", ") +
-    (b.members.length > 12 ? `, +${b.members.length - 12} more` : "");
-  return `
-    <div class="t-name">${b.members.length} dinosaurs</div>
-    <div>${fmt(b.maxMa)}–${fmt(b.minMa)} Ma <span class="t-meta">(${fmt(b.maxMa - b.minMa)} million years)</span></div>
-    <div class="t-meta"><span style="color:${g.color}">●</span> ${esc(g.label)}</div>
-    <div class="t-list">${names}</div>
-    <div class="t-hint">Hover a name for its details · click to open</div>`;
-}
+            const labels = $("#axisLabels");
+            labels.innerHTML = periods.map(p => `<span class="hlabel period">${p.name}</span>`).join("") +
+                epochs.map(e => `<span class="hlabel epoch">${e.name}</span>`).join("");
+            labels.style.width = `${scroller.clientWidth}px`;
+            headerCells = [...periods, ...epochs].map((c, i) => {
+                const span = labels.children[i];
+                return { span, l: c.x0, r: c.x1, w: span.offsetWidth };
+            });
+            bandsEl.innerHTML = periods.map(p =>
+                `<div class="band" style="left:${p.x0}px;width:${p.x1 - p.x0}px;background:${p.color}14"></div>`).join("");
 
-barsEl.addEventListener("pointermove", e => {
-  if (dragging && dragMoved) return;
-  const el = e.target.closest(".bar");
-  if (!el) return;
-  const b = el._b;
-  const nm = e.target.closest(".nm");
-  const d = nm ? b.members[+nm.dataset.i] : (b.members.length === 1 ? b.members[0] : null);
-  const key = d ?? b;
-  if (key !== tipKey) {
-    tipKey = key;
-    tooltip.innerHTML = d ? tipFor(d, b) : tipForBox(b);
-  }
-  tooltip.style.display = "block";
-  const pad = 14, tw = tooltip.offsetWidth, th = tooltip.offsetHeight;
-  let x = e.clientX + pad, y = e.clientY + pad;
-  if (x + tw > innerWidth - 8) x = e.clientX - tw - pad;
-  if (y + th > innerHeight - 8) y = e.clientY - th - pad;
-  tooltip.style.left = `${x}px`;
-  tooltip.style.top = `${y}px`;
-});
-barsEl.addEventListener("pointerout", e => {
-  if (!e.relatedTarget || !e.relatedTarget.closest?.(".bar")) { tooltip.style.display = "none"; tipKey = null; }
-});
-barsEl.addEventListener("click", e => {
-  if (dragMoved) return;
-  const el = e.target.closest(".bar");
-  if (!el) return select(null);
-  const nm = e.target.closest(".nm");
-  select(el._b.members[nm ? +nm.dataset.i : 0]);
-});
+            // Major ticks with labels; minor ticks + grid lines as repeating backgrounds (cheap at any zoom).
+            const s = tickInterval();
+            const first = Math.floor(DOMAIN_MAX / s);
+            const last = Math.ceil(DOMAIN_MIN / s);
+            let html = "";
+            for (let k = first; k >= last; k--) {
+                const m = k * s;
+                html += `<div class="tick" style="left:${X(m)}px"><span>${s < 1 ? m.toFixed(1) : m} Ma</span></div>`;
+            }
+            tickRow.innerHTML = html;
+            const x0 = X(first * s);
+            const minor = s * px / 5;
+            tickRow.style.backgroundImage = "linear-gradient(to right, rgba(255,255,255,0.35) 1px, transparent 1px)";
+            tickRow.style.backgroundSize = `${minor}px 6px`;
+            tickRow.style.backgroundPosition = `${x0}px bottom`;
+            barsEl.style.backgroundImage = "linear-gradient(to right, rgba(255,255,255,0.06) 1px, transparent 1px)";
+            barsEl.style.backgroundSize = `${s * px}px 100%`;
+            barsEl.style.backgroundPosition = `${x0}px 0`;
+        }
 
-function scaleFigure(d, color) {
-  const shp = d.svg && shapes.get(d.svg.bodyshape);
-  if (!shp) return "";
-  const human = shapes.get(`human ${d.svg.human_position}`);
-  const pct = parseFloat(d.svg.div_width_percent) || 80;
-  return `
-    <div class="scale">
-      <svg style="width:${pct}%" viewBox="${esc(shp.viewbox)}"><path d="${esc(shp.svg_path_d)}" fill="${color}"/></svg>
-      ${human ? `<svg style="width:${100 - pct}%" viewBox="${esc(human.viewbox)}"><path d="${esc(human.svg_path_d)}" fill="#e8edf5"/></svg>` : ""}
-    </div>
-    <div class="scale-cap">Silhouette with a person for scale</div>`;
-}
+        function render() {
+            layout();
+            const totalW = X(DOMAIN_MIN) + PAD_R;
+            canvasEl.style.width = `${totalW}px`;
+            canvasEl.style.height = `${AXIS_H + barsH}px`;
+            barsEl.style.height = `${barsH}px`;
+            for (const g of [periodRow, epochRow, tickRow]) g.style.width = `${totalW}px`;
+            bandsEl.style.width = `${totalW}px`;
 
-function highlight(d) {
-  barsEl.querySelectorAll(".bar.selected").forEach(el => el.classList.remove("selected"));
-  barsEl.querySelectorAll(".nm.sel").forEach(el => el.classList.remove("sel"));
-  if (!d?.box?.el) return;
-  d.box.el.classList.add("selected");
-  d.box.el.querySelector(`.nm[data-i="${d.box.members.indexOf(d)}"]`)?.classList.add("sel");
-}
+            const frag = document.createDocumentFragment();
+            for (const b of boxes) {
+                const el = document.createElement("div");
+                el.className = "bar";
+                el.style.cssText = `left:${b.x}px;top:${b.y}px;width:${b.w > 2 * CONFIG.BAR_GAP ? b.w - CONFIG.BAR_GAP : b.w}px;background:${GROUP[b.group].color}`;
+                el.innerHTML = `<span class="label">${b.members
+                    .map((d, i) => `<span class="nm" data-i="${i}">${esc(d.name)}</span>`)
+                    .join('<span class="sep"> · </span>')}</span>`;
+                el._b = b;
+                b.el = el;
+                frag.appendChild(el);
+            }
+            barsEl.replaceChildren(frag);
+            if (selected) {
+                if (shown.includes(selected)) highlight(selected);
+                else select(null);
+            }
+            drawAxisAndBands(totalW);
+            const z = px / CONFIG.PX_PER_MA;
+            $("#zoomReset").textContent = `${z < 1 ? +z.toPrecision(2) : Math.round(z * 10) / 10}×`;
+        }
 
-function select(d) {
-  selected = d;
-  highlight(d);
-  main.classList.toggle("panel-open", !!d);
-  if (!d) {
-    history.replaceState(null, "", location.pathname + location.search);
-    onScroll();
-    return;
-  }
-  history.replaceState(null, "", `#${encodeURIComponent(d.name)}`);
+        // Re-layout while keeping the time under the screen center where it was.
+        function rerender(anchorMa = MA(scroller.scrollLeft + viewW() / 2)) {
+            render();
+            const left = X(anchorMa) - viewW() / 2;
+            scroller.scrollLeft = left;
+            fitVertical(left, "auto");
+            onScroll();
+        }
 
-  const g = GROUP[d.group], j = d.jp;
-  const overlap = shown.filter(o => o !== d && o.maxMa > d.minMa && o.minMa < d.maxMa).length;
-  const startEp = epochOf(d.maxMa), endEp = epochOf(d.minMa + 0.001);
-  const link = j?.link && /^https:\/\//.test(j.link) ? j.link : null;
-  const regions = d.regions.slice(0, 6).join(", ") + (d.regions.length > 6 ? ` +${d.regions.length - 6} more` : "");
-  const row = (k, v) => v ? `<dt>${k}</dt><dd>${esc(v)}</dd>` : "";
+        // ------------------------------------------------------------------------------------------
+        // Navigation
+        // Y range (in bar coordinates) of bars that are alive inside [left, right] px
+        function occupiedY(left, right) {
+            let lo = Infinity, hi = -Infinity;
+            for (const b of boxes) if (b.x < right && b.x + b.w > left) {
+                lo = Math.min(lo, b.y); hi = Math.max(hi, b.y + CONFIG.BAR_HEIGHT);
+            }
+            return lo <= hi ? [lo, hi] : null;
+        }
 
-  panel.innerHTML = `
-    <button class="close" aria-label="Close details">×</button>
-    <div class="p-type" style="color:${g.color}">● ${esc(g.label)}</div>
-    <h2>${esc(d.name)}</h2>
-    <div class="p-range">${fmt(d.maxMa)} – ${fmt(d.minMa)} million years ago</div>
-    <div class="p-sub">${startEp === endEp ? startEp : `${startEp} to ${endEp}`} · spanning ${fmt(d.maxMa - d.minMa)} million years</div>
-    ${scaleFigure(d, g.color)}
-    <dl>
-      ${row("Diet", d.diet)}
-      ${row("Type", d.type)}
-      ${row("Length", d.length)}
-      ${row("Class", d.cls)}
-      ${row("Family", d.family)}
-      ${row("Species", j?.species)}
-      ${row("Named by", j?.named_by)}
-      ${row("Lived in", j?.lived_in)}
-      ${row("Fossils found", regions)}
-      ${row("Occurrences", String(d.n))}
-      ${row("Contemporaries", `${overlap} other dinosaur${overlap === 1 ? "" : "s"} shown overlap in time`)}
-    </dl>
-    <div class="actions">
-      <button data-act="center">Center on timeline</button>
-      ${link ? `<a href="${esc(link)}" target="_blank" rel="noopener">NHM Dino Directory ↗</a>` : ""}
-    </div>
-    ${d.box.members.length > 1 ? `<div class="siblings">Shares this bar (same type and time range) with:<br>${
-      d.box.members.filter(o => o !== d).map(o => `<button data-name="${esc(o.name)}">${esc(o.name)}</button>`).join("")}</div>` : ""}
-    ${j?.taxonomy ? `<div class="taxo">${esc(j.taxonomy.split(" ").join(" › "))}</div>` : ""}`;
-  panel.querySelector(".close").onclick = () => select(null);
-  panel.querySelector('[data-act="center"]').onclick = () => centerOn(d);
-  panel.querySelectorAll(".siblings button").forEach(btn =>
-    btn.onclick = () => select(d.box.members.find(o => o.name === btn.dataset.name)));
-  onScroll();
-}
+        // Keep the dinosaurs alive in the destination window vertically in view.
+        function verticalTarget(left) {
+            const r = occupiedY(left, left + viewW());
+            const viewH = scroller.clientHeight - AXIS_H;
+            const cur = scroller.scrollTop;
+            if (!r) return cur;
+            const [lo, hi] = r;
+            if (hi - lo <= viewH) return (lo + hi) / 2 - viewH / 2;  // if the whole cluster fits: center it
+            if (cur + viewH > lo && cur < hi) return cur;  // if we're already looking at part of it
+            return (lo + hi) / 2 - viewH / 2;
+        }
 
-function centerOn(dino, flash = false) {
-  const d = dino.box;
-  const vw = viewW();
-  const left = d.w < vw - 160 ? d.x + d.w / 2 - vw / 2 : d.x - PAD_L - 16;
-  const viewH = scroller.clientHeight - AXIS_H;
-  scroller.scrollTo({ left, top: d.y + CONFIG.BAR_HEIGHT / 2 - viewH / 2, behavior });
-  if (flash) {
-    d.el.classList.remove("flash");
-    void d.el.offsetWidth;
-    d.el.classList.add("flash");
-  }
-}
+        function fitVertical(left, how = behavior) {
+            scroller.scrollTo({ top: verticalTarget(left), behavior: how });
+        }
 
-// Name lookup for #Name links: exact name, then starts-with, then contains
-function find(q) {
-  q = q.trim().toLowerCase();
-  if (!q) return null;
-  return dinos.find(d => d.name.toLowerCase() === q)
-      ?? dinos.find(d => d.name.toLowerCase().startsWith(q))
-      ?? dinos.find(d => d.name.toLowerCase().includes(q));
-}
-dietEl.addEventListener("change", () => rerender());
+        function goTo(left) {
+            const maxLeft = scroller.scrollWidth - scroller.clientWidth;
+            left = Math.max(0, Math.min(maxLeft, left));
+            scroller.scrollTo({ left, top: verticalTarget(left), behavior });
+        }
 
-let resizeTimer;
-window.addEventListener("resize", () => {
-  clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(() => rerender(), 120);
-});
+        const page = dir => goTo(scroller.scrollLeft + dir * viewW() * 0.75);
+        arrowL.onclick = () => page(-1);
+        arrowR.onclick = () => page(1);
 
-// --------------------------------------------------------------------------------------
-// Start
-try {
-  await loadData();
-  buildBars();
-  render();
-  statusEl.remove();
-  const fromHash = location.hash && find(decodeURIComponent(location.hash.slice(1)));
-  if (fromHash) {
-    select(fromHash);
-    centerOn(fromHash, true);
-  } else {
-    const left = CONFIG.START_MA == null ? 0 : X(CONFIG.START_MA) - viewW() / 2;
-    scroller.scrollLeft = left;
-    fitVertical(scroller.scrollLeft, "auto");
-  }
-  onScroll();
-} catch (err) {
-  console.error(err);
-  statusEl.innerHTML = `Couldn't load the dinosaur data:<br><code>${esc(err.message)}</code><br><br>
-    If you opened this file directly, serve the folder instead (e.g. <code>python -m http.server</code>
-    or <code>npx vite</code>), since browsers block loading CSVs from <code>file://</code>.`;
-}
-</script>
+        function zoom(factor, screenX = viewW() / 2) {
+            const next = Math.min(CONFIG.MAX_PX_PER_MA, Math.max(CONFIG.MIN_PX_PER_MA, px * factor));
+            if (next === px) return;
+            const anchorMa = MA(scroller.scrollLeft + screenX);
+            px = next;
+            render();
+            scroller.scrollLeft = X(anchorMa) - screenX;
+            fitVertical(scroller.scrollLeft, "auto");
+            onScroll();
+        }
+        $("#zoomIn").onclick = () => zoom(CONFIG.ZOOM_STEP);
+        $("#zoomOut").onclick = () => zoom(1 / CONFIG.ZOOM_STEP);
+        $("#zoomReset").onclick = () => zoom(CONFIG.PX_PER_MA / px);
+
+        scroller.addEventListener("wheel", e => {
+            if (!(e.ctrlKey || e.metaKey)) return;
+            e.preventDefault();
+            const r = scroller.getBoundingClientRect();
+            zoom(Math.exp(-e.deltaY * 0.002), e.clientX - r.left);
+        }, { passive: false });
+
+        // Header readout, arrow visibility; auto re-center if the view is empty.
+        let raf = 0, idle = 0;
+        function onScroll() {
+            if (raf) return;
+            raf = requestAnimationFrame(() => {
+                raf = 0;
+                const sl = scroller.scrollLeft;
+                const maxLeft = scroller.scrollWidth - scroller.clientWidth;
+                arrowL.classList.toggle("hidden", sl <= 2);
+                arrowR.classList.toggle("hidden", sl >= maxLeft - 2);
+
+                const c = MA(sl + viewW() / 2);
+                let alive = 0;
+                for (const d of shown) if (d.maxMa >= c && d.minMa <= c) alive++;
+                $("#nowMa").textContent = `${fmt(c)} million years ago`;
+                $("#nowSub").textContent = `${epochOf(c)} · ${alive} dinosaur${alive === 1 ? "" : "s"} shown alive now`;
+
+            });
+            positionHeaders();
+            tooltip.style.display = "none";
+            clearTimeout(idle);
+            idle = setTimeout(() => {
+                if (dragging) return;
+                const top = scroller.scrollTop, h = scroller.clientHeight - AXIS_H;
+                const left = scroller.scrollLeft, right = left + viewW();
+                const anyVisible = boxes.some(b => b.x < right && b.x + b.w > left && b.y + CONFIG.BAR_HEIGHT > top && b.y < top + h);
+                if (!anyVisible) fitVertical(left);
+            }, 250);
+        }
+        scroller.addEventListener("scroll", onScroll, { passive: true });
+
+        // Click-and-drag panning (mouse only; touch scrolls natively)
+        let dragging = null, dragMoved = false;
+        scroller.addEventListener("pointerdown", e => {
+            if (e.pointerType !== "mouse" || e.button !== 0) return;
+            dragging = { x: e.clientX, y: e.clientY, l: scroller.scrollLeft, t: scroller.scrollTop };
+            dragMoved = false;
+        });
+        window.addEventListener("pointermove", e => {
+            if (!dragging) return;
+            const dx = e.clientX - dragging.x, dy = e.clientY - dragging.y;
+            if (!dragMoved && Math.hypot(dx, dy) < 4) return;
+            dragMoved = true;
+            scroller.classList.add("dragging");
+            scroller.scrollLeft = dragging.l - dx;
+            scroller.scrollTop = dragging.t - dy;
+        });
+        window.addEventListener("pointerup", () => {
+            dragging = null;
+            scroller.classList.remove("dragging");
+        });
+
+        // Keyboard
+        window.addEventListener("keydown", e => {
+            if (e.target.matches("input, select, textarea")) {
+                if (e.key === "Escape") e.target.blur();
+                return;
+            }
+            const keys = {
+                ArrowLeft: () => page(-1), ArrowRight: () => page(1),
+                Home: () => goTo(0), End: () => goTo(Infinity),
+                "+": () => zoom(CONFIG.ZOOM_STEP), "=": () => zoom(CONFIG.ZOOM_STEP),
+                "-": () => zoom(1 / CONFIG.ZOOM_STEP), "0": () => zoom(CONFIG.PX_PER_MA / px),
+                Escape: () => select(null),
+            };
+            if (keys[e.key]) { e.preventDefault(); keys[e.key](); }
+        });
+
+        // --------------------------------------------------------------------------------------
+        // Hover tooltip + click detail panel
+        function silhouette(d, color) {
+            const shp = d.svg && shapes.get(d.svg.bodyshape);
+            if (!shp) return "";
+            return `<svg viewBox="${esc(shp.viewbox)}" preserveAspectRatio="xMinYMax meet"><path d="${esc(shp.svg_path_d)}" fill="${color}"/></svg>`;
+        }
+
+        // Hovering a name shows that dinosaur; hovering elsewhere on a shared box lists everyone in it.
+        let tipKey = null;
+        function tipFor(d, b) {
+            const g = GROUP[b.group];
+            const others = b.members.length - 1;
+            return `
+            <div class="t-name">${esc(d.name)}</div>
+            <div>${fmt(d.maxMa)}–${fmt(d.minMa)} Ma <span class="t-meta">(${fmt(d.maxMa - d.minMa)} million years)</span></div>
+            <div class="t-meta"><span style="color:${g.color}">●</span> ${esc(d.type || "unknown type")} · ${esc(d.diet)}</div>
+            <div class="t-meta">${d.n} fossil occurrence${d.n === 1 ? "" : "s"}${d.regions[0] ? " · " + esc(d.regions[0]) : ""}</div>
+            ${silhouette(d, g.color)}
+            ${others ? `<div class="t-meta">Shares this bar with ${others} other${others === 1 ? "" : "s"}</div>` : ""}
+            <div class="t-hint">Click for details</div>`;
+        }
+        function tipForBox(b) {
+            const g = GROUP[b.group];
+            const names = b.members.slice(0, 12).map(d => esc(d.name)).join(", ") +
+                (b.members.length > 12 ? `, +${b.members.length - 12} more` : "");
+            return `
+            <div class="t-name">${b.members.length} dinosaurs</div>
+            <div>${fmt(b.maxMa)}–${fmt(b.minMa)} Ma <span class="t-meta">(${fmt(b.maxMa - b.minMa)} million years)</span></div>
+            <div class="t-meta"><span style="color:${g.color}">●</span> ${esc(g.label)}</div>
+            <div class="t-list">${names}</div>
+            <div class="t-hint">Hover a name for its details · click to open</div>`;
+        }
+
+        barsEl.addEventListener("pointermove", e => {
+            if (dragging && dragMoved) return;
+            const el = e.target.closest(".bar");
+            if (!el) return;
+            const b = el._b;
+            const nm = e.target.closest(".nm");
+            const d = nm ? b.members[+nm.dataset.i] : (b.members.length === 1 ? b.members[0] : null);
+            const key = d ?? b;
+            if (key !== tipKey) {
+                tipKey = key;
+                tooltip.innerHTML = d ? tipFor(d, b) : tipForBox(b);
+            }
+            tooltip.style.display = "block";
+            const pad = 14, tw = tooltip.offsetWidth, th = tooltip.offsetHeight;
+            let x = e.clientX + pad, y = e.clientY + pad;
+            if (x + tw > innerWidth - 8) x = e.clientX - tw - pad;
+            if (y + th > innerHeight - 8) y = e.clientY - th - pad;
+            tooltip.style.left = `${x}px`;
+            tooltip.style.top = `${y}px`;
+        });
+        barsEl.addEventListener("pointerout", e => {
+            if (!e.relatedTarget || !e.relatedTarget.closest?.(".bar")) { tooltip.style.display = "none"; tipKey = null; }
+        });
+        barsEl.addEventListener("click", e => {
+            if (dragMoved) return;
+            const el = e.target.closest(".bar");
+            if (!el) return select(null);
+            const nm = e.target.closest(".nm");
+            select(el._b.members[nm ? +nm.dataset.i : 0]);
+        });
+
+        function scaleFigure(d, color) {
+            const shp = d.svg && shapes.get(d.svg.bodyshape);
+            if (!shp) return "";
+            const human = shapes.get(`human ${d.svg.human_position}`);
+            const pct = parseFloat(d.svg.div_width_percent) || 80;
+            return `
+            <div class="scale">
+              <svg style="width:${pct}%" viewBox="${esc(shp.viewbox)}"><path d="${esc(shp.svg_path_d)}" fill="${color}"/></svg>
+              ${human ? `<svg style="width:${100 - pct}%" viewBox="${esc(human.viewbox)}"><path d="${esc(human.svg_path_d)}" fill="#e8edf5"/></svg>` : ""}
+            </div>
+            <div class="scale-cap">Silhouette with a person for scale</div>`;
+        }
+
+        function highlight(d) {
+            barsEl.querySelectorAll(".bar.selected").forEach(el => el.classList.remove("selected"));
+            barsEl.querySelectorAll(".nm.sel").forEach(el => el.classList.remove("sel"));
+            if (!d?.box?.el) return;
+            d.box.el.classList.add("selected");
+            d.box.el.querySelector(`.nm[data-i="${d.box.members.indexOf(d)}"]`)?.classList.add("sel");
+        }
+
+        function select(d) {
+            selected = d;
+            highlight(d);
+            main.classList.toggle("panel-open", !!d);
+            if (!d) {
+                history.replaceState(null, "", location.pathname + location.search);
+                onScroll();
+                return;
+            }
+            history.replaceState(null, "", `#${encodeURIComponent(d.name)}`);
+
+            const g = GROUP[d.group], j = d.jp;
+            const overlap = shown.filter(o => o !== d && o.maxMa > d.minMa && o.minMa < d.maxMa).length;
+            const startEp = epochOf(d.maxMa), endEp = epochOf(d.minMa + 0.001);
+            const link = j?.link && /^https:\/\//.test(j.link) ? j.link : null;
+            const regions = d.regions.slice(0, 6).join(", ") + (d.regions.length > 6 ? ` +${d.regions.length - 6} more` : "");
+            const row = (k, v) => v ? `<dt>${k}</dt><dd>${esc(v)}</dd>` : "";
+
+            panel.innerHTML = `
+            <button class="close" aria-label="Close details">×</button>
+            <div class="p-type" style="color:${g.color}">● ${esc(g.label)}</div>
+            <h2>${esc(d.name)}</h2>
+            <div class="p-range">${fmt(d.maxMa)} – ${fmt(d.minMa)} million years ago</div>
+            <div class="p-sub">${startEp === endEp ? startEp : `${startEp} to ${endEp}`} · spanning ${fmt(d.maxMa - d.minMa)} million years</div>
+            ${scaleFigure(d, g.color)}
+            <dl>
+              ${row("Diet", d.diet)}
+              ${row("Type", d.type)}
+              ${row("Length", d.length)}
+              ${row("Class", d.cls)}
+              ${row("Family", d.family)}
+              ${row("Species", j?.species)}
+              ${row("Named by", j?.named_by)}
+              ${row("Lived in", j?.lived_in)}
+              ${row("Fossils found", regions)}
+              ${row("Occurrences", String(d.n))}
+              ${row("Contemporaries", `${overlap} other dinosaur${overlap === 1 ? "" : "s"} shown overlap in time`)}
+            </dl>
+            <div class="actions">
+              <button data-act="center">Center on timeline</button>
+              ${link ? `<a href="${esc(link)}" target="_blank" rel="noopener">NHM Dino Directory ↗</a>` : ""}
+            </div>
+            ${d.box.members.length > 1 ? `<div class="siblings">Shares this bar (same type and time range) with:<br>${d.box.members.filter(o => o !== d).map(o => `<button data-name="${esc(o.name)}">${esc(o.name)}</button>`).join("")}</div>` : ""}
+            ${j?.taxonomy ? `<div class="taxo">${esc(j.taxonomy.split(" ").join(" › "))}</div>` : ""}`;
+            panel.querySelector(".close").onclick = () => select(null);
+            panel.querySelector('[data-act="center"]').onclick = () => centerOn(d);
+            panel.querySelectorAll(".siblings button").forEach(btn =>
+                btn.onclick = () => select(d.box.members.find(o => o.name === btn.dataset.name)));
+            onScroll();
+        }
+
+        function centerOn(dino, flash = false) {
+            const d = dino.box;
+            const vw = viewW();
+            const left = d.w < vw - 160 ? d.x + d.w / 2 - vw / 2 : d.x - PAD_L - 16;
+            const viewH = scroller.clientHeight - AXIS_H;
+            scroller.scrollTo({ left, top: d.y + CONFIG.BAR_HEIGHT / 2 - viewH / 2, behavior });
+            if (flash) {
+                d.el.classList.remove("flash");
+                void d.el.offsetWidth;
+                d.el.classList.add("flash");
+            }
+        }
+
+        // Name lookup for #Name links: exact name, then starts-with, then contains
+        function find(q) {
+            q = q.trim().toLowerCase();
+            if (!q) return null;
+            return dinos.find(d => d.name.toLowerCase() === q)
+                ?? dinos.find(d => d.name.toLowerCase().startsWith(q))
+                ?? dinos.find(d => d.name.toLowerCase().includes(q));
+        }
+        dietEl.addEventListener("change", () => rerender());
+
+        let resizeTimer;
+        window.addEventListener("resize", () => {
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(() => rerender(), 120);
+        });
+
+        // --------------------------------------------------------------------------------------
+        // Start
+        try {
+            await loadData();
+            buildBars();
+            render();
+            statusEl.remove();
+            const fromHash = location.hash && find(decodeURIComponent(location.hash.slice(1)));
+            if (fromHash) {
+                select(fromHash);
+                centerOn(fromHash, true);
+            } else {
+                const left = CONFIG.START_MA == null ? 0 : X(CONFIG.START_MA) - viewW() / 2;
+                scroller.scrollLeft = left;
+                fitVertical(scroller.scrollLeft, "auto");
+            }
+            onScroll();
+        } catch (err) {
+            console.error(err);
+            statusEl.innerHTML = `Couldn't load the dinosaur data:<br><code>${esc(err.message)}</code><br><br>
+            If you opened this file directly, serve the folder instead (e.g. <code>python -m http.server</code>
+            or <code>npx vite</code>), since browsers block loading CSVs from <code>file://</code>.`;
+        }
+    </script>
+    <script>
+        fetch("header.html")
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error: ${response.status}`);
+                }
+                return response.text();
+            })
+            .then(html => {
+                const placeholder = document.getElementById("header-placeholder");
+
+                if (!placeholder) {
+                    throw new Error("header-placeholder was not found");
+                }
+
+                // Insert the header
+                placeholder.innerHTML = html;
+
+                // Highlight the current page
+                const currentPage =
+                    window.location.pathname.split("/").pop() || "index.html";
+
+                document.querySelectorAll(".tab-btn").forEach(link => {
+                    if (link.getAttribute("href") === currentPage) {
+                        link.classList.add("active");
+                    }
+                });
+            })
+            .catch(error => console.error("Header loading failed:", error));
+    </script>
 </body>
 </html>
