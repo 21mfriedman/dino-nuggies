@@ -26,6 +26,41 @@
             height: 100%;
         }
 
+        /* Pin colour key (same type colours as the timeline) */
+        .pin-legend {
+            position: absolute;
+            left: 50%;
+            bottom: 14px;
+            transform: translateX(-50%);
+            z-index: 9;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 4px 12px;
+            max-width: min(760px, calc(100% - 340px));
+            padding: 7px 14px;
+            background: rgba(28, 39, 56, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 999px;
+            font-size: 12px;
+            color: #d7e1ec;
+            pointer-events: none;
+        }
+
+            .pin-legend span {
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+                white-space: nowrap;
+            }
+
+            .pin-legend i {
+                width: 10px;
+                height: 10px;
+                border-radius: 50%;
+                box-shadow: inset -2px -2px 3px rgba(0, 0, 0, 0.3);
+            }
+
         /* Sam: restyled the sidebar (dinosaur info panel on the globe) */
         .sidebar {
             position: absolute;
@@ -479,6 +514,8 @@
         import Globe from "https://esm.sh/globe.gl";
         import { csv, json } from "https://esm.sh/d3-fetch";
         import { autoType } from "https://esm.sh/d3-dsv";
+        // Same three.js URL that globe.gl itself imports, so both share one copy (used to build the pins)
+        import * as THREE from "https://esm.sh/three@>=0.179%20<1?target=es2022";
 
         const globeElement = document.getElementById("globeViz");
 
@@ -551,6 +588,32 @@
             return shapeByName.has(type) ? type : null;
         }
 
+        // Dinosaur type colours: the same groups and colours as the timeline page.
+        // Used for the pins, the pin key, and the silhouettes in the sidebar / full profile.
+        const GROUPS = [
+            { key: "large theropod", label: "Large theropods", color: "#ef6a4c" },
+            { key: "small theropod", label: "Small theropods", color: "#f4b23e" },
+            { key: "sauropod", label: "Sauropods", color: "#5cc48a" },
+            { key: "ornithopod", label: "Ornithopods", color: "#45b4dc" },
+            { key: "ceratopsian", label: "Ceratopsians", color: "#b78be6" },
+            { key: "armored", label: "Armored dinosaurs", color: "#d6a477" },
+            { key: "other", label: "Other dinosaurs", color: "#e88bb8" },
+            { key: "unknown", label: "Unknown type", color: "#9aa5b4" },
+        ];
+        const GROUP = Object.fromEntries(GROUPS.map(g => [g.key, g]));
+        function groupOf(type) {
+            const t = (type || "").toLowerCase();
+            if (!t) return "unknown";
+            if (t.includes("theropod")) return t.includes("small") ? "small theropod" : "large theropod";
+            if (t.includes("sauropod")) return "sauropod";            // includes prosauropods
+            if (t.includes("ornithopod") || t.includes("ornithischian")) return "ornithopod";
+            if (t.includes("ceratops")) return "ceratopsian";
+            if (t.includes("armo")) return "armored";
+            return "other";
+        }
+        const typeColor = dinosaur => GROUP[groupOf(dinosaur?.type)].color;
+        const HUMAN_COLOR = "#8a94a6"; // the person for scale is gray; the dinosaur gets its type colour
+
         // Sam: human-for-scale settings (1.8 m tall human from shapes.csv, same as the size comparison image)
         const HUMAN_HEIGHT_M = 1.8;
         const viewBoxSize = shape => {
@@ -568,6 +631,8 @@
             const dino = viewBoxSize(shape);
             const lengthM = Number(dinosaur?.length_m);
             const caption = `Body shape: ${bodyshape}`;
+            const dinoGroup = groupOf(dinosaur?.type);
+            const dinoColor = dinoGroup === "unknown" ? "#d7e8ff" : GROUP[dinoGroup].color;
 
             // No length in the data: show the dinosaur alone, unscaled
             if (!(lengthM > 0)) {
@@ -575,7 +640,7 @@
                         <div class="sidebar-shape">
                           <svg viewBox="${shape.viewbox}" style="width:100%;max-height:120px;" role="img"
                                aria-label="${bodyshape} silhouette">
-                            <path d="${shape.svg_path_d}" fill="#d7e8ff"></path>
+                            <path d="${shape.svg_path_d}" fill="${dinoColor}"></path>
                           </svg>
                           <div class="sidebar-shape-caption">${caption}</div>
                         </div>`;
@@ -599,15 +664,15 @@
                          <svg viewBox="0 0 ${totalW} ${totalH}" style="width:100%;max-height:140px;" role="img"
                             aria-label="${bodyshape} silhouette, ${lengthM} m long, next to a ${HUMAN_HEIGHT_M} m human">
                             <svg x="0" y="${totalH - dH}" width="${dW}" height="${dH}" viewBox="${shape.viewbox}">
-                              <path d="${shape.svg_path_d}" fill="#d7e8ff"></path>
+                              <path d="${shape.svg_path_d}" fill="${dinoColor}"></path>
                              </svg>
                             <svg x="${dW + gap}" y="${totalH - hH}" width="${hW}" height="${hH}" viewBox="${human.viewbox}">
-                               <path d="${human.svg_path_d}" fill="#f2b134"></path>
+                               <path d="${human.svg_path_d}" fill="${HUMAN_COLOR}"></path>
                             </svg>
                           </svg>
                           <div class="sidebar-shape-caption">
                             ${caption} · ${lengthM} m long<br>
-                            <span style="color:#f2b134;">■</span> human (${HUMAN_HEIGHT_M} m tall) for scale
+                            <span style="color:${HUMAN_COLOR};">■</span> human (${HUMAN_HEIGHT_M} m tall) for scale
                           </div>
                         </div>`;
         }
@@ -632,20 +697,83 @@
             return "Paleogene";
         }
 
-        // originally created by Alyssa, modified by LJ to accommodate multiple maps
+        // Fossil pins (round-head map pins, coloured by dinosaur type). Replaces Alyssa's red points layer;
+        // same data (paleoPoints.points[ma], each point = [occurrence_no, lng, lat]), click + hover work the same.
+        // Each pin leans in its own direction so pins on the same spot fan out instead of hiding each other.
+        const PIN = {
+            LENGTH: 3.4,      // needle length (globe radius = 100)
+            HEAD: 0.9,        // head radius
+            BURY: 0.5,        // how far the needle sinks into the globe
+            MIN_TILT: 12,     // degrees away from straight up
+            MAX_TILT: 50,
+            SELECTED_SCALE: 1.6,
+        };
+        const UP = new THREE.Vector3(0, 1, 0);
+        const needleGeo = new THREE.CylinderGeometry(0.07, 0.015, PIN.LENGTH + PIN.BURY, 6)
+            .translate(0, (PIN.LENGTH - PIN.BURY) / 2, 0);
+        const headGeo = new THREE.SphereGeometry(PIN.HEAD, 18, 14).translate(0, PIN.LENGTH, 0);
+        const needleMat = new THREE.MeshPhongMaterial({ color: "#d5dbe4", shininess: 90 });
+        const headMats = new Map(); // one material per colour, shared by every pin of that type
+        const headMat = color => {
+            if (!headMats.has(color)) {
+                const c = new THREE.Color(color);
+                headMats.set(color, new THREE.MeshPhongMaterial({ color: c, emissive: c.clone().multiplyScalar(0.22), shininess: 70 }));
+            }
+            return headMats.get(color);
+        };
+
+        // Stable pseudo-random number in [0, 1) per occurrence, so a pin keeps its lean across time frames
+        function hash01(n, salt) {
+            let h = (Math.imul(Number(n) | 0, 2654435761) ^ Math.imul(salt, 40503)) >>> 0;
+            h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0;
+            h = Math.imul(h ^ (h >>> 13), 3266489917) >>> 0;
+            return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+        }
+
+        const pinObjs = new Map(); // occurrence_no -> current pin object (for highlighting the selected one)
+        function refreshPinSelection() {
+            for (const [no, obj] of pinObjs) obj.scale.setScalar(no === state.selectedNo ? PIN.SELECTED_SCALE : 1);
+        }
+
+        function pinLabel(point) {
+            const no = point[0];
+            const dinosaur = dinoByNo.get(no);
+            const name = dinosaur ? dinosaur.name : dinoName(no);
+            const g = GROUP[groupOf(dinosaur?.type)];
+            return `<div style="font-family: Georgia, serif; padding: 2px 4px;">${name}
+                      <span style="color:${g.color}; font-size: 12px;"> ● ${g.label}</span></div>`;
+        }
+
         globe
-            .pointsData(paleoPoints.points[String(START_MA)] ?? [])
-            .pointLat("2")
-            .pointLng("1")
-            .pointColor(() => "#eb4034")
-            .pointRadius(0.35)
-            .pointAltitude(0.001)
-            .pointsTransitionDuration(0)
-            .pointLabel(point => {
-                const occurrenceNo = point[0];
-                const dinosaur = dinoData.find(dino => dino.occurrence_no === occurrenceNo);
-                return dinosaur ? dinosaur.name : dinoName(occurrenceNo);
-            });
+            .customLayerData(paleoPoints.points[String(START_MA)] ?? [])
+            .customThreeObject(point => {
+                const pin = new THREE.Group();
+                pin.add(new THREE.Mesh(needleGeo, needleMat));
+                pin.add(new THREE.Mesh(headGeo, headMat(typeColor(dinoByNo.get(point[0])))));
+                return pin;
+            })
+            .customThreeObjectUpdate((pin, point) => {
+                const [no, lng, lat] = point;
+                const { x, y, z } = globe.getCoords(lat, lng, 0);
+                pin.position.set(x, y, z);
+                // stand the pin up along the surface normal, then lean it by a per-pin angle
+                const normal = new THREE.Vector3(x, y, z).normalize();
+                const dir = hash01(no, 1) * Math.PI * 2;
+                const tilt = THREE.MathUtils.degToRad(PIN.MIN_TILT + hash01(no, 2) * (PIN.MAX_TILT - PIN.MIN_TILT));
+                const lean = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(Math.cos(dir), 0, Math.sin(dir)), tilt);
+                pin.quaternion.setFromUnitVectors(UP, normal).multiply(lean);
+                pin.scale.setScalar(no === state.selectedNo ? PIN.SELECTED_SCALE : 1);
+                pinObjs.set(no, pin);
+            })
+            .customLayerLabel(pinLabel);
+
+        // Colour key for the pins (only the types that appear in the data)
+        const presentGroups = new Set(dinoData.map(d => groupOf(d.type)));
+        const pinLegend = document.createElement("div");
+        pinLegend.className = "pin-legend";
+        pinLegend.innerHTML = GROUPS.filter(g => presentGroups.has(g.key))
+            .map(g => `<span><i style="background:${g.color}"></i>${g.label}</span>`).join("");
+        app.appendChild(pinLegend);
 
         // Sidebar: begun by Alyssa, extended by Sam
         const sidebar = document.createElement("div");
@@ -709,6 +837,7 @@
             globe.controls().autoRotate = false;
             sidebar.style.display = "none";
             state.selectedNo = null; // LJ slight modification to stop time slider from reopening sidebar behind the page
+            refreshPinSelection();
             detailView.style.display = "block";
             detailView.scrollTop = 0;
             detailView.dataset.current = String(dinosaur.occurrence_no);
@@ -951,12 +1080,14 @@
             sidebar.querySelector(".sidebar-close").onclick = () => {
                 sidebar.style.display = "none";
                 state.selectedNo = null;
+                refreshPinSelection();
             };
+            refreshPinSelection();
             const more = sidebar.querySelector(".moreInfo"); // only shown if the dinosaur is in dinosaurs.csv (as in [S]'s guard)
             if (more) more.onclick = () => showDetails(dinosaur, point);
         }
 
-        globe.onPointClick(point => {
+        globe.onCustomLayerClick(point => {
             state.selectedNo = point[0];
             renderSidebar();
         });
@@ -1041,7 +1172,8 @@
             if (token !== loadToken) return; // user already moved on, give up
 
             globe.globeImageUrl(textureFiles[ma]);
-            globe.pointsData(pts);
+            pinObjs.clear();
+            globe.customLayerData(pts);
             renderSidebar(); // keeps the open sidebar's data in sync with the new time
         }
 

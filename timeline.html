@@ -3,7 +3,6 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dinosaur Timeline</title>
 <style>
   :root {
     --bg: #101827;
@@ -24,10 +23,8 @@
   body { display: flex; flex-direction: column; overflow: hidden; }
   button, input, select { font: inherit; color: inherit; }
 
-  /* Everything under the shared header: legend/controls bar + timeline, with the profile page laid over both */
   .stage { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
 
-  /* ---------- legend + controls bar ---------- */
   .legend { display: flex; align-items: center; gap: 10px 14px; padding: 8px 16px; flex-wrap: wrap;
     border-bottom: 1px solid var(--line); font-size: 12px; background: var(--bg); }
   .chips { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; flex: 1; min-width: 0; }
@@ -53,22 +50,25 @@
   .zoom button + button { border-left: 1px solid var(--line); }
   .zoom button:hover { background: var(--panel); color: #fff; }
 
-  /* ---------- timeline viewport ---------- */
   main { position: relative; flex: 1; min-height: 0; }
   #scroller { position: absolute; inset: 0; overflow: auto; cursor: grab; overscroll-behavior: contain; }
   #scroller.dragging { cursor: grabbing; user-select: none; }
 
-  /* Dark scrollbars. The vertical track starts below the time axis so it doesn't run up into the period rows. */
-  #scroller::-webkit-scrollbar { width: 12px; height: 12px; background: var(--bg); }
-  #scroller::-webkit-scrollbar-track { background: var(--bg); }
-  #scroller::-webkit-scrollbar-track:vertical { margin-top: 70px; } /* = --axis-h */
-  #scroller::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.22); border: 3px solid var(--bg);
-    background-clip: padding-box; border-radius: 999px; }
-  #scroller::-webkit-scrollbar-thumb:hover { background-color: rgba(255,255,255,0.42); }
-  #scroller::-webkit-scrollbar-corner { background: var(--bg); }
-  @supports not selector(::-webkit-scrollbar) {   /* Firefox */
-    #scroller { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.25) var(--bg); }
-  }
+  /* Trying to replace scroll bar with custom one - may not work */
+  #scroller { scrollbar-width: none; }
+  #scroller::-webkit-scrollbar { display: none; }
+
+  .sbar { position: absolute; z-index: 7; border-radius: 999px; background: rgba(8,12,20,0.55); touch-action: none; }
+  .sbar.v { top: calc(var(--axis-h) + 4px); bottom: 18px; right: 3px; width: 10px; }
+  .sbar.h { left: 4px; right: 18px; bottom: 3px; height: 10px; }
+  main.panel-open .sbar.v { right: calc(var(--panel-w) + 3px); }
+  main.panel-open .sbar.h { right: calc(var(--panel-w) + 18px); }
+  .sbar .thumb { position: absolute; border-radius: 999px; background: rgba(255,255,255,0.4); cursor: pointer;
+    transition: background 0.15s; }
+  .sbar.v .thumb { left: 2px; right: 2px; }
+  .sbar.h .thumb { top: 2px; bottom: 2px; }
+  .sbar:hover .thumb, .sbar.drag .thumb { background: rgba(255,255,255,0.6); }
+  .sbar.off { display: none; }
 
   #canvas { position: relative; }
   #bands { position: absolute; top: 0; left: 0; bottom: 0; pointer-events: none; }
@@ -103,28 +103,22 @@
   .bar.flash { animation: flash 1.2s ease-out 2; }
   @keyframes flash { 0%, 100% { filter: none; } 30% { filter: brightness(1.8); } }
 
-  /* ---------- edge arrows ---------- */
-  /* Shading runs from the bottom of the axis down to the scrollbar (--sbw / --sbh are measured in JS) */
-  .edge { position: absolute; top: var(--axis-h); bottom: var(--sbh, 0px); width: var(--edge-w); z-index: 6;
-    border: 0; padding: 0; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 6px; color: #fff; transition: opacity 0.25s; }
+  .edge { position: absolute; top: var(--axis-h); bottom: 0; width: var(--edge-w); z-index: 6;
+    border: 0; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    color: #fff; transition: opacity 0.25s; }
   .edge.left { left: 0; background: linear-gradient(to right, rgba(16,24,39,0.95), rgba(16,24,39,0)); }
-  .edge.right { right: var(--sbw, 0px); background: linear-gradient(to left, rgba(16,24,39,0.95), rgba(16,24,39,0)); }
+  .edge.right { right: 0; background: linear-gradient(to left, rgba(16,24,39,0.95), rgba(16,24,39,0)); }
   main.panel-open .edge.right { right: var(--panel-w); }
   .edge .chev { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
     background: rgba(28,39,56,0.95); border: 1px solid rgba(255,255,255,0.3); }
   .edge .chev svg { display: block; width: 20px; height: 20px; }
   .edge:hover .chev { background: var(--accent); border-color: var(--accent); }
-  .edge .lbl { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; line-height: 1;
-    color: #f4f7fb; background: rgba(8,12,20,0.92); border: 1px solid rgba(255,255,255,0.22);
-    padding: 4px 8px; border-radius: 999px; }
   .edge.left .chev { animation: nudgeL 2.4s ease-in-out infinite; }
   .edge.right .chev { animation: nudgeR 2.4s ease-in-out infinite; }
   @keyframes nudgeL { 0%, 70%, 100% { transform: none; } 80% { transform: translateX(-5px); } }
   @keyframes nudgeR { 0%, 70%, 100% { transform: none; } 80% { transform: translateX(5px); } }
   .edge.hidden { opacity: 0; pointer-events: none; }
 
-  /* ---------- tooltip ---------- */
   #tooltip { position: fixed; z-index: 50; pointer-events: none; display: none; max-width: 280px;
     background: rgba(10, 15, 26, 0.96); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px;
     font-size: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.4); }
@@ -134,7 +128,6 @@
   #tooltip .t-list { margin-top: 4px; }
   #tooltip .t-hint { margin-top: 6px; color: var(--muted); font-style: italic; }
 
-  /* ---------- side detail panel ---------- */
   #panel { position: absolute; top: 0; right: 0; bottom: 0; width: var(--panel-w); z-index: 8;
     background: var(--panel); border-left: 1px solid var(--line); padding: 18px 20px; overflow-y: auto;
     transform: translateX(100%); transition: transform 0.2s ease; }
@@ -171,7 +164,7 @@
     font-size: 13px; opacity: 0; transition: opacity 0.2s; pointer-events: none; }
   #toast.show { opacity: 1; }
 
-  /* ---------- full profile page (same look as the globe page's detail view) ---------- */
+  /* full profile page (same as the globe page's detail view) */
   .detail { position: absolute; inset: 0; z-index: 30; overflow-y: auto; padding: 30px 40px 50px;
     background: #1c2738; color: white; font-size: 16px; line-height: 1.55; }
   .detail-inner { max-width: 1100px; margin: 0 auto; }
@@ -218,7 +211,6 @@
   .detail-gallery figcaption { padding: 6px 8px; font-size: 13px; font-style: italic; color: #9fb3c8; }
   .detail .muted { color: #9fb3c8; font-style: italic; }
 
-  /* ---------- lightbox for the profile gallery ---------- */
   .lightbox { position: fixed; inset: 0; z-index: 100; display: none; align-items: center; justify-content: center;
     background: rgba(8, 12, 20, 0.92); color: white; }
   .lightbox.open { display: flex; }
@@ -276,12 +268,12 @@
             <div id="axisLabels"></div>
             <button class="edge left" id="arrowL" aria-label="Scroll to older times">
                 <span class="chev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-6 7 6 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-                <span class="lbl">Older</span>
             </button>
             <button class="edge right" id="arrowR" aria-label="Scroll to younger times">
                 <span class="chev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l6 7-6 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-                <span class="lbl">Younger</span>
             </button>
+            <div class="sbar v off" id="sbV" aria-hidden="true"><div class="thumb"></div></div>
+            <div class="sbar h off" id="sbH" aria-hidden="true"><div class="thumb"></div></div>
             <aside id="panel" aria-label="Dinosaur details"></aside>
             <div id="status">Loading dinosaurs…</div>
             <div id="toast"></div>
@@ -295,7 +287,6 @@
     <script type="module">
         import { csvParse } from "https://cdn.jsdelivr.net/npm/d3-dsv@3/+esm";
 
-        // ------------------------------------------------------------
         // CONFIG
         const CONFIG = {
             DATA_DIR: "data/raw/",  // relative so it always works
@@ -311,7 +302,7 @@
             TICK_MIN_SPACING: 90, // px; tick interval grows until labels are at least this far apart
         };
 
-        // Groups used for colours + legend filters
+        // Groups used for colors + legend filters
         const GROUPS = [
             { key: "large theropod", label: "Large theropods", color: "#ef6a4c" },
             { key: "small theropod", label: "Small theropods", color: "#f4b23e" },
@@ -324,7 +315,7 @@
         ];
         const GROUP = Object.fromEntries(GROUPS.map(g => [g.key, g]));
 
-        // Geologic time (ICS chart), oldest first. Colours are the standard period colours.
+        // Geologic time (ICS chart), oldest first. Colors are the standard period colors.
         const PERIODS = [
             { name: "Permian", start: 298.9, end: 251.9, color: "#f04028" },
             { name: "Triassic", start: 251.9, end: 201.4, color: "#812b92" },
@@ -349,7 +340,6 @@
             { name: "Oligocene", start: 33.9, end: 23.0 },
         ];
 
-        // -----------------------------------------------------------
         // DOM + state
         const $ = s => document.querySelector(s);
         const main = $("#main"), scroller = $("#scroller"), canvasEl = $("#canvas"), barsEl = $("#bars");
@@ -387,7 +377,7 @@
         }
         const periodOf = ma => PERIODS.find(p => ma <= p.start && ma > p.end)?.name ?? "";
 
-        function mixHex(a, b, t) {   // t = share of colour a
+        function mixHex(a, b, t) {   // t = share of color a
             const h = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
             const [A, B] = [h(a), h(b)];
             return "#" + A.map((v, i) => Math.round(v * t + B[i] * (1 - t)).toString(16).padStart(2, "0")).join("");
@@ -432,7 +422,6 @@
             toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2500);
         }
 
-        // ------------------------------------------------------------------------------------------
         // Data
         async function loadCSV(file) {
             const res = await fetch(CONFIG.DATA_DIR + file);
@@ -498,7 +487,6 @@
             DOMAIN_MIN = Math.floor(Math.min(...dinos.map(d => d.minMa))) - 3;
         }
 
-        // ------------------------------------------------------------------------
         // Building + layout
         function buildBars() {
             const counts = {};
@@ -527,7 +515,7 @@
 
         const passes = d => !hiddenGroups.has(d.group) && (!dietEl.value || d.diet === dietEl.value);
 
-        // Dinosaurs of the same colour group with identical ranges share one box.
+        // Dinosaurs of the same color group with identical ranges share one box.
         // Rows are numbered from the center out: 0, +1, −1, +2, −2 …
         //   Phase 1 (fewest rows): sweep oldest → youngest; each box takes the most central free row.
         //            This always uses the minimum possible number of rows, so it fixes the height.
@@ -680,9 +668,7 @@
             const z = px / CONFIG.PX_PER_MA;
             $("#zoomReset").textContent = `${z < 1 ? +z.toPrecision(2) : Math.round(z * 10) / 10}×`;
 
-            // Scrollbar sizes, so the edge shading stops at the scrollbars instead of covering them
-            main.style.setProperty("--sbw", `${scroller.offsetWidth - scroller.clientWidth}px`);
-            main.style.setProperty("--sbh", `${scroller.offsetHeight - scroller.clientHeight}px`);
+            updateScrollbars();
             renderedSize = `${main.clientWidth}x${main.clientHeight}`;
         }
 
@@ -695,7 +681,6 @@
             onScroll();
         }
 
-        // ------------------------------------------------------------------------------------------
         // Navigation
         // Y range (in bar coordinates) of bars that are alive inside [left, right] px
         function occupiedY(left, right) {
@@ -753,9 +738,70 @@
             zoom(Math.exp(-e.deltaY * 0.002), e.clientX - r.left);
         }, { passive: false });
 
-        // Arrow visibility + header labels; auto re-center if the view is empty.
+        // Custom scrollbars (drawn in front of the edge shading; the vertical one starts below the axis)
+        const sbV = $("#sbV"), sbH = $("#sbH");
+        let sbDrag = null;
+
+        // Scroll metrics along one direction. Vertically, the sticky axis is not part of the scrollable view.
+        function sbMetrics(vert) {
+            const view = vert ? scroller.clientHeight - AXIS_H : scroller.clientWidth;
+            const total = vert ? scroller.scrollHeight - AXIS_H : scroller.scrollWidth;
+            const max = vert ? scroller.scrollHeight - scroller.clientHeight : scroller.scrollWidth - scroller.clientWidth;
+            const pos = vert ? scroller.scrollTop : scroller.scrollLeft;
+            const bar = vert ? sbV : sbH;
+            const track = vert ? bar.clientHeight : bar.clientWidth;
+            const thumb = Math.max(28, Math.min(track, track * view / Math.max(total, 1)));
+            return { max, pos, track, thumb };
+        }
+
+        function updateScrollbars() {
+            for (const vert of [true, false]) {
+                const bar = vert ? sbV : sbH;
+                const off = (vert ? scroller.scrollHeight - scroller.clientHeight : scroller.scrollWidth - scroller.clientWidth) <= 1;
+                bar.classList.toggle("off", off);
+                if (off) continue;
+                const { max, pos, track, thumb } = sbMetrics(vert);
+                const offset = (track - thumb) * Math.min(1, Math.max(0, pos / max));
+                const t = bar.firstElementChild.style;
+                if (vert) { t.top = `${offset}px`; t.height = `${thumb}px`; }
+                else { t.left = `${offset}px`; t.width = `${thumb}px`; }
+            }
+        }
+
+        for (const [bar, vert] of [[sbV, true], [sbH, false]]) {
+            const thumbEl = bar.firstElementChild;
+            bar.addEventListener("pointerdown", e => {
+                if (e.button !== 0) return;
+                e.preventDefault();
+                const { max, pos, track, thumb } = sbMetrics(vert);
+                if (e.target === thumbEl) {
+                    // drag the thumb
+                    sbDrag = { vert, start: vert ? e.clientY : e.clientX, pos, scale: max / Math.max(1, track - thumb) };
+                    bar.classList.add("drag");
+                    bar.setPointerCapture(e.pointerId);
+                } else {
+                    // click on the track: page toward the click
+                    const r = thumbEl.getBoundingClientRect();
+                    const before = vert ? e.clientY < r.top : e.clientX < r.left;
+                    const step = (vert ? scroller.clientHeight - AXIS_H : viewW()) * 0.85 * (before ? -1 : 1);
+                    scroller.scrollBy({ [vert ? "top" : "left"]: step, behavior });
+                }
+            });
+            bar.addEventListener("pointermove", e => {
+                if (!sbDrag || sbDrag.vert !== vert) return;
+                const delta = ((vert ? e.clientY : e.clientX) - sbDrag.start) * sbDrag.scale;
+                if (vert) scroller.scrollTop = sbDrag.pos + delta;
+                else scroller.scrollLeft = sbDrag.pos + delta;
+            });
+            const end = () => { sbDrag = null; bar.classList.remove("drag"); };
+            bar.addEventListener("pointerup", end);
+            bar.addEventListener("pointercancel", end);
+        }
+
+        // Arrow visibility + header labels + scrollbars; auto re-center if the view is empty.
         let raf = 0, idle = 0;
         function onScroll() {
+            updateScrollbars();
             if (!raf) {
                 raf = requestAnimationFrame(() => {
                     raf = 0;
@@ -769,7 +815,7 @@
             tooltip.style.display = "none";
             clearTimeout(idle);
             idle = setTimeout(() => {
-                if (dragging) return;
+                if (dragging || sbDrag) return;
                 const top = scroller.scrollTop, h = scroller.clientHeight - AXIS_H;
                 const left = scroller.scrollLeft, right = left + viewW();
                 const anyVisible = boxes.some(b => b.x < right && b.x + b.w > left && b.y + CONFIG.BAR_HEIGHT > top && b.y < top + h);
@@ -799,7 +845,6 @@
             scroller.classList.remove("dragging");
         });
 
-        // --------------------------------------------------------------------------------------
         // Hover tooltip + click detail panel
         function silhouette(d, color) {
             const shp = d.svg && shapes.get(d.svg.bodyshape);
@@ -944,7 +989,6 @@
             }
         }
 
-        // --------------------------------------------------------------------------------------
         // Full profile page (layout matches the globe page's detail view)
 
         // Body shape: the svg data first, then the dinosaur's type (dinosaurs.csv types don't all match shapes.csv names)
@@ -1228,8 +1272,7 @@
             if (Math.abs(dx) > 40) stepLightbox(dx < 0 ? 1 : -1);
         });
 
-        // --------------------------------------------------------------------------------------
-        // Keyboard: lightbox first, then the profile page, then the timeline
+        // Keyboard: lightbox, then profile page, then timeline
         window.addEventListener("keydown", e => {
             if (lightboxOpen()) {
                 const act = { Escape: closeLightbox, ArrowLeft: () => stepLightbox(-1), ArrowRight: () => stepLightbox(1) }[e.key];
@@ -1276,7 +1319,6 @@
             resizeTimer = setTimeout(() => rerender(), 120);
         }).observe(main);
 
-        // --------------------------------------------------------------------------------------
         // Start
         try {
             await loadData();
