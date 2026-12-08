@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Earth They Knew · Dinosaur Fossil Globe</title>
+
+    <style>
+        :root {
+            --bg: #101827;
+            --panel: rgba(28, 39, 56, 0.92);
+            --line: rgba(255, 255, 255, 0.12);
+            --text: #e8edf5;
+            --muted: #9fb3c8;
+            --accent: #f2b134;
+            --tri: #b78be6;
+            --jur: #5cc48a;
+            --cre: #45b4dc;
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--text);
+            font-family: Georgia, "Times New Roman", serif;
+        }
+
+        /* Timeline ribbon: always shows "when" the reader is */
+        .ribbon {
+            position: sticky;
+            top: 0;
+            z-index: 30;
+            padding: 8px 20px 10px;
+            background: rgba(16, 24, 39, 0.88);
+            backdrop-filter: blur(4px);
+            border-bottom: 1px solid var(--line);
+        }
+
+        .ribbon-bar {
+            position: relative;
+            display: flex;
+            height: 8px;
+            border-radius: 4px;
+            overflow: hidden;
+            background: rgba(255, 255, 255, 0.06);
+        }
+
+            .ribbon-bar .seg {
+                position: relative;
+                height: 100%;
+                opacity: 0.25;
+            }
+
+            .ribbon-bar .fill {
+                position: absolute;
+                inset: 0 auto 0 0;
+                width: 0;
+                background: linear-gradient(90deg, var(--tri) 0%, var(--tri) var(--tri-end), var(--jur) var(--tri-end), var(--jur) var(--jur-end), var(--cre) var(--jur-end));
+                background-size: var(--full) 100%;
+                transition: width 0.8s ease;
+            }
+
+        .ribbon-labels {
+            position: relative;
+            display: flex;
+            margin-top: 5px;
+            font-size: 12px;
+            font-variant: small-caps;
+            letter-spacing: 0.06em;
+            color: var(--muted);
+        }
+
+            .ribbon-labels span {
+                transition: color 0.3s;
+            }
+
+                .ribbon-labels span.on {
+                    color: #fff;
+                }
+
+        .ribbon-now {
+            position: absolute;
+            right: 0;
+            top: 0;
+            color: var(--accent);
+            font-variant: normal;
+            letter-spacing: 0;
+        }
+
+        /* Globe stays put while the chapters scroll over it */
+        .stage {
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            margin-bottom: -100vh;
+            overflow: hidden;
+            transition: filter 1.2s ease;
+        }
+
+            .stage.dark {
+                filter: grayscale(0.7) brightness(0.45);
+            }
+
+        #globeViz {
+            position: absolute;
+            inset: 0;
+            pointer-events: none; /* the story is guided; the Explore tab is for dragging */
+        }
+
+        .flash {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background: radial-gradient(circle at 55% 50%, rgba(255, 236, 190, 0.95), rgba(235, 64, 52, 0.55) 30%, transparent 65%);
+            opacity: 0;
+        }
+
+            .flash.go {
+                animation: flash 2.4s ease-out;
+            }
+
+        @keyframes flash {
+            0% { opacity: 0; }
+            8% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+
+        .loading {
+            position: absolute;
+            inset: 0;
+            display: grid;
+            place-items: center;
+            color: var(--muted);
+            font-style: italic;
+        }
+
+        /* Chapters */
+        .steps {
+            position: relative;
+            z-index: 10;
+        }
+
+        .step {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            padding: 0 5vw;
+            box-sizing: border-box;
+            pointer-events: none;
+        }
+
+        .card {
+            pointer-events: auto;
+            width: min(420px, 100%);
+            padding: 22px 26px;
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            line-height: 1.6;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+        }
+
+            .card h2 {
+                margin: 0 0 10px;
+                font-size: 26px;
+                font-weight: normal;
+            }
+
+            .card p {
+                margin: 0 0 12px;
+                color: #d7e1ec;
+            }
+
+                .card p:last-child {
+                    margin-bottom: 0;
+                }
+
+        .kicker {
+            font-size: 13px;
+            font-variant: small-caps;
+            letter-spacing: 0.08em;
+            color: var(--accent);
+            margin-bottom: 4px;
+        }
+
+        .stat {
+            margin: 14px 0;
+            padding-left: 14px;
+            border-left: 3px solid var(--accent);
+        }
+
+            .stat b {
+                display: block;
+                font-size: 40px;
+                line-height: 1.1;
+                font-weight: normal;
+                color: #fff;
+            }
+
+            .stat span {
+                font-size: 14px;
+                color: var(--muted);
+            }
+
+        .stat-row {
+            display: flex;
+            gap: 18px;
+            flex-wrap: wrap;
+        }
+
+            .stat-row .stat b {
+                font-size: 30px;
+            }
+
+        /* Hook chapter */
+        .step.hook {
+            justify-content: center;
+            text-align: center;
+        }
+
+            .step.hook .card {
+                width: min(620px, 100%);
+                background: rgba(16, 24, 39, 0.72);
+            }
+
+            .step.hook h1 {
+                margin: 0 0 14px;
+                font-size: clamp(30px, 4.5vw, 46px);
+                font-weight: normal;
+                font-style: italic;
+                line-height: 1.15;
+            }
+
+        .scroll-hint {
+            margin-top: 18px;
+            font-size: 13px;
+            color: var(--muted);
+            animation: bob 2s ease-in-out infinite;
+        }
+
+        @keyframes bob {
+            50% { transform: translateY(5px); }
+        }
+
+        /* Guide dinosaur card */
+        .guide {
+            display: flex;
+            gap: 14px;
+            align-items: center;
+            margin-top: 14px;
+            padding: 10px;
+            background: rgba(16, 24, 39, 0.7);
+            border: 1px solid rgba(242, 177, 52, 0.35);
+            border-radius: 8px;
+        }
+
+            .guide img {
+                width: 78px;
+                height: 78px;
+                object-fit: cover;
+                border-radius: 6px;
+                background: rgba(255, 255, 255, 0.05);
+                flex: none;
+            }
+
+                .guide img:not([src]) {
+                    visibility: hidden;
+                }
+
+            .guide .g-name {
+                font-style: italic;
+                font-size: 18px;
+            }
+
+            .guide .g-meta {
+                font-size: 13px;
+                color: var(--muted);
+                line-height: 1.45;
+            }
+
+            .guide a {
+                font-size: 14px;
+                color: var(--accent);
+            }
+
+        /* Size interlude: full-width, covers the globe */
+        .step.wide {
+            display: block;
+            min-height: auto;
+            padding: 80px 5vw;
+            background: var(--bg);
+            pointer-events: auto;
+        }
+
+        .wide-inner {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+            .wide-inner h2 {
+                font-size: 30px;
+                font-weight: normal;
+                margin: 0 0 8px;
+            }
+
+            .wide-inner p {
+                color: #c9d4e8;
+                line-height: 1.6;
+                max-width: 760px;
+            }
+
+            .wide-inner figure {
+                margin: 28px 0 40px;
+            }
+
+            .wide-inner img {
+                width: 100%;
+                height: auto;
+                border-radius: 10px;
+                display: block;
+            }
+
+            .wide-inner figcaption {
+                margin-top: 8px;
+                font-size: 13px;
+                font-style: italic;
+                color: var(--muted);
+            }
+
+        /* Ending */
+        .cta {
+            display: inline-block;
+            margin-top: 8px;
+            padding: 13px 22px;
+            border-radius: 8px;
+            background: var(--accent);
+            color: #0b1220;
+            font-size: 17px;
+            font-weight: bold;
+            text-decoration: none;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+            transition: filter 0.12s, transform 0.12s;
+        }
+
+            .cta:hover {
+                filter: brightness(1.1);
+                transform: translateY(-1px);
+            }
+
+        .step.end {
+            justify-content: center;
+            text-align: center;
+        }
+
+        .muted {
+            color: var(--muted);
+            font-size: 13px;
+            font-style: italic;
+        }
+
+        @media (max-width: 760px) {
+            .step {
+                align-items: flex-end;
+                padding: 0 12px 40px;
+            }
+
+            .card {
+                background: rgba(28, 39, 56, 0.95);
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .scroll-hint, .flash.go { animation: none; }
+        }
+    </style>
+</head>
+
+<body>
+    <div id="header-placeholder"></div>
+
+    <div class="ribbon" aria-hidden="true">
+        <div class="ribbon-bar" id="ribbonBar"></div>
+        <div class="ribbon-labels" id="ribbonLabels"></div>
+    </div>
+
+    <div class="stage" id="stage">
+        <div id="globeViz"></div>
+        <div class="flash" id="flash"></div>
+        <div class="loading" id="loading">Loading the ancient Earth…</div>
+    </div>
+
+    <main class="steps">
+
+        <section class="step hook" data-step="hook">
+            <div class="card">
+                <div class="kicker">The Earth They Knew</div>
+                <h1>Where would a <i>T. rex</i> have been standing 70 million years ago?</h1>
+                <p>Not quite where its bones are today. The ground under every dinosaur was moving the whole time:
+                    continents slid apart and oceans opened up between them.
+                    This is the story of <b data-stat="totalOcc">…</b> dinosaur fossils, placed back where they were
+                    when the animals were alive.</p>
+                <div class="scroll-hint">Scroll to travel through time ↓</div>
+            </div>
+        </section>
+
+        <!-- TRIASSIC -->
+        <section class="step" data-step="pangaea">
+            <div class="card">
+                <div class="kicker">Triassic · 250 million years ago</div>
+                <h2>One world</h2>
+                <p>Nearly all of Earth's land is joined in a single supercontinent, <b>Pangaea</b>.
+                    An animal could, in principle, walk from what is now Antarctica to what is now Alaska.</p>
+                <p>Dinosaurs haven't really arrived yet. They show up in the fossil record around 230 million years ago,
+                    as small, fast newcomers in a world ruled by other reptiles.</p>
+                <div class="stat"><b data-stat="pins250">…</b><span>fossil pins at this moment, out of thousands to come</span></div>
+            </div>
+        </section>
+
+        <section class="step" data-step="triassic">
+            <div class="card">
+                <div class="kicker">Late Triassic · 220 million years ago</div>
+                <h2>The newcomers spread out</h2>
+                <p>With no oceans in the way, early dinosaurs spread across the whole supercontinent.
+                    Meet one of the best known.</p>
+                <div class="stat"><b data-stat="triOcc">…</b><span>Triassic fossil records, from <span data-stat="triNames">…</span> different dinosaurs</span></div>
+                <div class="guide" data-guide="Coelophysis"></div>
+            </div>
+        </section>
+
+        <!-- JURASSIC -->
+        <section class="step" data-step="rift">
+            <div class="card">
+                <div class="kicker">Early Jurassic · 200 million years ago</div>
+                <h2>The crack opens</h2>
+                <p>Pangaea starts to tear apart. A rift opens between North America and Africa, and it will become
+                    the Atlantic Ocean. Watch the continents as you scroll: from here on they keep drifting.</p>
+                <p>Populations that once mixed freely start to be cut off from one another.</p>
+            </div>
+        </section>
+
+        <section class="step" data-step="jurassic">
+            <div class="card">
+                <div class="kicker">Late Jurassic · 150 million years ago</div>
+                <h2>The age of giants</h2>
+                <p>By now there are two big landmasses: <b>Laurasia</b> in the north and <b>Gondwana</b> in the south.
+                    Long-necked sauropods become the largest animals ever to walk on land.</p>
+                <p>This dense cluster is the <b>Morrison Formation</b> in today's Wyoming, Colorado and Utah, home to
+                    <i>Diplodocus</i>, <i>Allosaurus</i>, and <i>Stegosaurus</i> </p>
+                <div class="stat"><b data-stat="pins150">…</b><span>fossil pins at 150 Ma</span></div>
+                <div class="guide" data-guide="Brachiosaurus"></div>
+            </div>
+        </section>
+
+        <!-- CRETACEOUS -->
+        <section class="step" data-step="cretaceous">
+            <div class="card">
+                <div class="kicker">Cretaceous · 100 million years ago</div>
+                <h2>A map you almost recognise</h2>
+                <p>South America has pulled away from Africa, and India is drifting north on its own.
+                    The continents start to look familiar.</p>
+                <div class="stat"><b data-stat="creOcc">…</b><span>Cretaceous fossil records, from <span data-stat="creNames">…</span> different dinosaurs, the most of any period</span></div>
+            </div>
+        </section>
+
+        <section class="step" data-step="trex">
+            <div class="card">
+                <div class="kicker">Late Cretaceous · 70 million years ago</div>
+                <h2>Here's your <i>T. rex</i></h2>
+                <p>A shallow sea splits North America in two. On the western shore lived <i>Tyrannosaurus</i>,
+                    alongside <i>Triceratops</i> and the duck-billed hadrosaurs.</p>
+                <p>To answer the opening question: its fossil site in Alberta sits at about
+                    <b data-stat="trexModern">…</b> N today, but 70 million years ago that ground was at about
+                    <b data-stat="trexPaleo">…</b> N, farther north than it is now.</p>
+                <div class="stat"><b data-stat="pins70">…</b><span>fossil pins at 70 Ma, the busiest frame on the globe</span></div>
+                <div class="guide" data-guide="Tyrannosaurus"></div>
+            </div>
+        </section>
+
+        <!-- SIZE INTERLUDE -->
+        <section class="step" data-step="giant">
+            <div class="card">
+                <div class="kicker">Interlude · how big?</div>
+                <h2>From chicken-sized to longer than a blue whale</h2>
+                <p>Many famous dinosaurs were huge, but most weren't. The largest of all lived in Gondwana:
+                    this pin in Argentina, about 95 million years ago.</p>
+                <div class="stat-row">
+                    <div class="stat"><b data-stat="maxLen">…</b><span data-stat="maxLenName">…</span></div>
+                    <div class="stat"><b data-stat="minLen">…</b><span data-stat="minLenName">…</span></div>
+                </div>
+                <div class="guide" data-guide="Argentinosaurus"></div>
+            </div>
+        </section>
+
+        <section class="step wide" data-step="sizes">
+            <div class="wide-inner">
+                <div class="kicker">Interlude · how big?</div>
+                <h2>Most dinosaurs were medium-sized</h2>
+                <p>Across 292 species and 11 body shapes, most dinosaurs were about 1 to 9 metres long.
+                    Big meat-eaters like <i>T. rex</i> reached around 12 metres. Only the long-necked sauropods
+                    (green) grew beyond that, which is why the right side of the chart is all sauropod.</p>
+                <figure>
+                    <img src="dino_length_histogram_visualization.png"
+                         alt="Histogram of body length for 292 dinosaur species, stacked by 11 body shapes" loading="lazy">
+                    <figcaption>Body length of 292 dinosaur species, coloured by body shape.</figcaption>
+                </figure>
+                <h2>Next to you</h2>
+                <p>Each body shape drawn to scale beside a 1.8 m person.</p>
+                <figure>
+                    <img src="Dinosize with human.png" alt="Dinosaur body types drawn to scale next to a 1.8 m human" loading="lazy">
+                    <figcaption>Body types to scale with a 1.8 m human.</figcaption>
+                </figure>
+            </div>
+        </section>
+
+        <!-- BIAS -->
+        <section class="step" data-step="bias">
+            <div class="card">
+                <div class="kicker">What the map doesn't show</div>
+                <h2>Empty isn't the same as absent</h2>
+                <p>Bones only fossilise in certain kinds of rock, that rock has to be exposed at the surface today,
+                    and someone has to go and dig there. Paleontologists have searched some countries far more than others.</p>
+                <div class="stat-row">
+                    <div class="stat"><b data-stat="naShare">…</b><span>of all records are from North America</span></div>
+                    <div class="stat"><b data-stat="antarctica">…</b><span>records from Antarctica</span></div>
+                </div>
+                <p><b data-stat="topRegion">…</b> alone has <b data-stat="topRegionN">…</b> records, more than the
+                    <b data-stat="southN">…</b> from the entire southern hemisphere.</p>
+                <p>So an empty ocean or a bare Antarctica on this globe means <i>we haven't found them</i>,
+                    not that dinosaurs weren't there.</p>
+            </div>
+        </section>
+
+        <!-- ENDING -->
+        <section class="step" data-step="impact">
+            <div class="card">
+                <div class="kicker">End of the Cretaceous · 66 million years ago</div>
+                <h2>The sky falls</h2>
+                <p>An asteroid roughly 10 km across hits near what is now Mexico's Yucatán Peninsula.
+                    Fires, darkness and a collapsing food chain follow. About three quarters of all species die out,
+                    including every non-bird dinosaur.</p>
+                <p>Not all dinosaurs, though: birds are the descendants of the ones that survived.</p>
+            </div>
+        </section>
+
+        <section class="step end" data-step="end">
+            <div class="card">
+                <h2>180 million years, <span data-stat="totalOcc">…</span> fossils</h2>
+                <p>Scrub through time, click any pin, and read the profile for every dinosaur on the globe.</p>
+                <a class="cta" href="index.html">Now explore it yourself →</a>
+            </div>
+        </section>
+    </main>
+
+    <script type="module">
+        import Globe from "https://esm.sh/globe.gl";
+        import { csv, json } from "https://esm.sh/d3-fetch";
+        import { autoType } from "https://esm.sh/d3-dsv";
+        import * as THREE from "https://esm.sh/three@>=0.179%20<1?target=es2022";
+
+        // Story chapters: each one fully describes the scene, so scrolling back up works too.
+        //   ma: texture/pin frame (66 = after the impact: 70 Ma map, no pins)
+        //   pov: camera; guide: dinosaur whose pin to highlight and fly to
+        const STEPS = {
+            hook:       { ma: 250, pov: { lat: 10, lng: 20, altitude: 2.6 }, rotate: true },
+            pangaea:    { ma: 250, pov: { lat: 5, lng: 15, altitude: 2.1 } },
+            triassic:   { ma: 220, guide: "Coelophysis", altitude: 1.6 },
+            rift:       { ma: 200, pov: { lat: 20, lng: -10, altitude: 1.7 } },
+            jurassic:   { ma: 150, guide: "Brachiosaurus", altitude: 1.0 },
+            cretaceous: { ma: 100, pov: { lat: 0, lng: 0, altitude: 2.3 } },
+            trex:       { ma: 70, guide: "Tyrannosaurus", altitude: 1.0 },
+            giant:      { ma: 90, guide: "Argentinosaurus", altitude: 1.2 },
+            sizes:      { ma: 90, pov: { lat: -30, lng: -40, altitude: 2.2 } },
+            bias:       { ma: 70, pov: { lat: 35, lng: -60, altitude: 2.4 } },
+            impact:     { ma: 66, pov: { lat: 30, lng: -70, altitude: 1.9 }, dark: true },
+            end:        { ma: 66, pov: { lat: 20, lng: -40, altitude: 2.6 }, dark: true, rotate: true },
+        };
+
+        const PERIODS = [
+            { name: "Triassic", start: 251.9, end: 201.4, color: "var(--tri)" },
+            { name: "Jurassic", start: 201.4, end: 145, color: "var(--jur)" },
+            { name: "Cretaceous", start: 145, end: 66, color: "var(--cre)" },
+        ];
+        const T0 = PERIODS[0].start, T1 = PERIODS[2].end;
+
+        // ---------- Timeline ribbon ----------
+        const ribbonBar = document.getElementById("ribbonBar");
+        const ribbonLabels = document.getElementById("ribbonLabels");
+        const pct = ma => ((T0 - ma) / (T0 - T1)) * 100;
+        ribbonBar.style.setProperty("--tri-end", `${pct(201.4)}%`);
+        ribbonBar.style.setProperty("--jur-end", `${pct(145)}%`);
+        ribbonBar.innerHTML = PERIODS.map(p =>
+            `<div class="seg" style="width:${pct(p.end) - pct(p.start)}%;background:${p.color}"></div>`).join("")
+            + `<div class="fill" id="ribbonFill"></div>`;
+        ribbonLabels.innerHTML = PERIODS.map(p =>
+            `<span style="width:${pct(p.end) - pct(p.start)}%">${p.name}</span>`).join("")
+            + `<span class="ribbon-now" id="ribbonNow"></span>`;
+        const ribbonFill = document.getElementById("ribbonFill");
+        const ribbonNow = document.getElementById("ribbonNow");
+        const ribbonSpans = [...ribbonLabels.querySelectorAll("span:not(.ribbon-now)")];
+
+        function setRibbon(ma) {
+            const w = pct(ma);
+            ribbonFill.style.width = `${w}%`;
+            // the gradient is sized to the whole bar so colours line up with the segments
+            ribbonFill.style.setProperty("--full", `${10000 / Math.max(w, 0.01)}%`);
+            ribbonNow.textContent = `${ma} million years ago`;
+            PERIODS.forEach((p, i) => ribbonSpans[i].classList.toggle("on", ma <= p.start && ma > p.end - 0.01));
+        }
+
+        // ---------- Data ----------
+        const textureUrl = ma => `public/paleo/earth_${ma}.jpg`;
+        const [dinoData, paleoPoints] = await Promise.all([
+            csv("data/raw/dinosaurs.csv", autoType),
+            json("public/paleo/points.json"),
+        ]);
+        const dinoByNo = new Map(dinoData.map(d => [d.occurrence_no, d]));
+
+        // Preload every texture in the background (the first one is awaited by setScene)
+        const textureReady = Object.fromEntries(paleoPoints.frames.map(ma => {
+            const img = new Image();
+            img.src = textureUrl(ma);
+            return [ma, img.decode().catch(() => { })];
+        }));
+
+        // ---------- Numbers for the callouts (all computed from the CSV / points.json) ----------
+        const nf = n => n.toLocaleString("en-US");
+        const inPeriod = p => dinoData.filter(d => d.max_ma > p.end && d.min_ma < p.start);
+        const namesIn = rows => new Set(rows.map(d => d.name)).size;
+        const [tri, , cre] = PERIODS.map(inPeriod);
+        const withLen = dinoData.filter(d => d.length_m > 0);
+        const longest = withLen.reduce((a, b) => (b.length_m > a.length_m ? b : a));
+        const shortest = withLen.reduce((a, b) => (b.length_m < a.length_m ? b : a));
+        const namesWithLen = len => [...new Set(withLen.filter(d => d.length_m === len).map(d => d.name))];
+        const regionCounts = new Map();
+        for (const d of dinoData) if (d.region) regionCounts.set(d.region, (regionCounts.get(d.region) ?? 0) + 1);
+        const [topRegion, topRegionN] = [...regionCounts].sort((a, b) => b[1] - a[1])[0];
+        // modern coordinates: North America = west of 50°W and north of 12°N
+        const naN = dinoData.filter(d => d.lng < -50 && d.lat > 12).length;
+        const southN = dinoData.filter(d => d.lat < 0).length;
+        const antN = dinoData.filter(d => d.lat < -60).length;
+        const pinsAt = ma => (paleoPoints.points[String(ma)] ?? []).length;
+
+        // T. rex: modern vs. paleo latitude of the same fossil site
+        const trexPin = (paleoPoints.points["70"] ?? []).find(p => dinoByNo.get(p[0])?.name === "Tyrannosaurus");
+        const trexRow = trexPin && dinoByNo.get(trexPin[0]);
+
+        const joinNames = names => names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0];
+        const STATS = {
+            totalOcc: nf(dinoData.length),
+            pins250: nf(pinsAt(250)),
+            pins150: nf(pinsAt(150)),
+            pins70: nf(pinsAt(70)),
+            triOcc: nf(tri.length),
+            triNames: nf(namesIn(tri)),
+            creOcc: nf(cre.length),
+            creNames: nf(namesIn(cre)),
+            maxLen: `${longest.length_m} m`,
+            maxLenName: `${joinNames(namesWithLen(longest.length_m))}, the longest in our data`,
+            minLen: `${shortest.length_m} m`,
+            minLenName: `${joinNames(namesWithLen(shortest.length_m))}, the shortest`,
+            naShare: `${Math.round((naN / dinoData.length) * 100)}%`,
+            antarctica: nf(antN),
+            topRegion,
+            topRegionN: nf(topRegionN),
+            southN: nf(southN),
+            trexModern: trexRow ? `${Math.round(trexRow.lat)}°` : "?",
+            trexPaleo: trexPin ? `${Math.round(trexPin[2])}°` : "?",
+        };
+        document.querySelectorAll("[data-stat]").forEach(el => {
+            if (STATS[el.dataset.stat] != null) el.textContent = STATS[el.dataset.stat];
+        });
+
+        // ---------- Globe ----------
+        const globe = Globe()(document.getElementById("globeViz"))
+            .globeImageUrl(textureUrl(250))
+            .backgroundColor("#101827")
+            .showAtmosphere(true)
+            .atmosphereColor("#6aa9ff")
+            .atmosphereAltitude(0.2)
+            .ringColor(() => t => `rgba(242, 177, 52, ${1 - t})`)
+            .ringMaxRadius(6)
+            .ringPropagationSpeed(3)
+            .ringRepeatPeriod(1100);
+        globe.controls().autoRotateSpeed = 0.25;
+        globe.controls().enableZoom = false;
+        const fit = () => globe.width(window.innerWidth).height(window.innerHeight);
+        fit();
+        window.addEventListener("resize", fit);
+
+        // Same type colours and pin shape as the Explore page
+        const GROUP_COLORS = {
+            "large theropod": "#ef6a4c", "small theropod": "#f4b23e", sauropod: "#5cc48a", ornithopod: "#45b4dc",
+            ceratopsian: "#b78be6", armored: "#d6a477", other: "#e88bb8", unknown: "#9aa5b4",
+        };
+        function groupOf(type) {
+            const t = (type || "").toLowerCase();
+            if (!t) return "unknown";
+            if (t.includes("theropod")) return t.includes("small") ? "small theropod" : "large theropod";
+            if (t.includes("sauropod")) return "sauropod";
+            if (t.includes("ornithopod") || t.includes("ornithischian")) return "ornithopod";
+            if (t.includes("ceratops")) return "ceratopsian";
+            if (t.includes("armo")) return "armored";
+            return "other";
+        }
+        const groupLabel = type => ({
+            "large theropod": "Large theropod", "small theropod": "Small theropod", sauropod: "Sauropod",
+            ornithopod: "Ornithopod", ceratopsian: "Ceratopsian", armored: "Armored dinosaur", other: "Dinosaur", unknown: "Dinosaur",
+        })[groupOf(type)];
+
+        const PIN = { LENGTH: 3.4, HEAD: 0.9, BURY: 0.5, MIN_TILT: 12, MAX_TILT: 50, GUIDE_SCALE: 2.2 };
+        const UP = new THREE.Vector3(0, 1, 0);
+        const needleGeo = new THREE.CylinderGeometry(0.07, 0.015, PIN.LENGTH + PIN.BURY, 6)
+            .translate(0, (PIN.LENGTH - PIN.BURY) / 2, 0);
+        const headGeo = new THREE.SphereGeometry(PIN.HEAD, 18, 14).translate(0, PIN.LENGTH, 0);
+        const needleMat = new THREE.MeshPhongMaterial({ color: "#d5dbe4", shininess: 90 });
+        const headMats = new Map();
+        const headMat = color => {
+            if (!headMats.has(color)) {
+                const c = new THREE.Color(color);
+                headMats.set(color, new THREE.MeshPhongMaterial({ color: c, emissive: c.clone().multiplyScalar(0.22), shininess: 70 }));
+            }
+            return headMats.get(color);
+        };
+        function hash01(n, salt) {
+            let h = (Math.imul(Number(n) | 0, 2654435761) ^ Math.imul(salt, 40503)) >>> 0;
+            h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0;
+            h = Math.imul(h ^ (h >>> 13), 3266489917) >>> 0;
+            return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+        }
+
+        let guideName = null;
+        const pinObjs = new Map(); // occurrence_no -> pin, so the guide highlight can change without new data
+        const pinScale = no => (dinoByNo.get(no)?.name === guideName ? PIN.GUIDE_SCALE : 1);
+        globe
+            .customThreeObject(point => {
+                const pin = new THREE.Group();
+                pin.add(new THREE.Mesh(needleGeo, needleMat));
+                pin.add(new THREE.Mesh(headGeo, headMat(GROUP_COLORS[groupOf(dinoByNo.get(point[0])?.type)])));
+                return pin;
+            })
+            .customThreeObjectUpdate((pin, point) => {
+                const [no, lng, lat] = point;
+                const { x, y, z } = globe.getCoords(lat, lng, 0);
+                pin.position.set(x, y, z);
+                const normal = new THREE.Vector3(x, y, z).normalize();
+                const dir = hash01(no, 1) * Math.PI * 2;
+                const tilt = THREE.MathUtils.degToRad(PIN.MIN_TILT + hash01(no, 2) * (PIN.MAX_TILT - PIN.MIN_TILT));
+                const lean = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(Math.cos(dir), 0, Math.sin(dir)), tilt);
+                pin.quaternion.setFromUnitVectors(UP, normal).multiply(lean);
+                pin.scale.setScalar(pinScale(no));
+                pinObjs.set(no, pin);
+            });
+
+        // ---------- Guide dinosaurs ----------
+        // First pin of this dinosaur at a frame: [occurrence_no, paleo lng, paleo lat]
+        const guidePin = (name, ma) => (paleoPoints.points[String(ma)] ?? []).find(p => dinoByNo.get(p[0])?.name === name);
+
+        async function wikiThumb(name) {
+            for (const title of [name, `${name} (dinosaur)`]) {
+                try {
+                    const res = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`);
+                    if (!res.ok) continue;
+                    const s = await res.json();
+                    if (s.type !== "disambiguation" && s.thumbnail?.source) return s.thumbnail.source;
+                } catch { /* offline: no picture */ }
+            }
+            return null;
+        }
+
+        for (const el of document.querySelectorAll(".guide[data-guide]")) {
+            const name = el.dataset.guide;
+            const stepMa = STEPS[el.closest(".step").dataset.step].ma;
+            const pin = guidePin(name, stepMa);
+            const row = pin ? dinoByNo.get(pin[0]) : dinoData.find(d => d.name === name);
+            if (!row) { el.remove(); continue; }
+            const color = GROUP_COLORS[groupOf(row.type)];
+            el.innerHTML = `
+                <img alt="${name}">
+                <div>
+                  <div class="g-name">${name}</div>
+                  <div class="g-meta"><span style="color:${color}">●</span> ${groupLabel(row.type)}
+                    ${row.length_m ? ` · ${row.length_m} m long` : ""}<br>
+                    Fossil from ${row.region} · ${row.max_ma}–${row.min_ma} Ma</div>
+                  <a href="index.html#dino=${row.occurrence_no}">Read its full profile →</a>
+                </div>`;
+            wikiThumb(name).then(src => { if (src) el.querySelector("img").src = src; });
+        }
+
+        // ---------- Scene changes ----------
+        const stage = document.getElementById("stage");
+        const flash = document.getElementById("flash");
+        let currentMa = null, sceneToken = 0, wasDark = false;
+
+        async function setScene(key) {
+            const s = STEPS[key];
+            if (!s) return;
+            const token = ++sceneToken;
+            const frame = Math.max(70, s.ma);
+            setRibbon(s.ma);
+
+            guideName = s.guide ?? null;
+            for (const [no, pin] of pinObjs) pin.scale.setScalar(pinScale(no));
+            const gp = s.guide ? guidePin(s.guide, frame) : null;
+            globe.ringsData(gp ? [{ lat: gp[2], lng: gp[1] }] : []);
+
+            globe.controls().autoRotate = !!s.rotate;
+            const pov = gp ? { lat: gp[2], lng: gp[1], altitude: s.altitude ?? 1.2 } : s.pov;
+            if (pov) globe.pointOfView(pov, 1800);
+
+            const dark = !!s.dark;
+            stage.classList.toggle("dark", dark);
+            if (dark && !wasDark) {
+                flash.classList.remove("go");
+                void flash.offsetWidth; // restart the animation
+                flash.classList.add("go");
+            }
+            wasDark = dark;
+
+            await textureReady[frame];
+            if (token !== sceneToken) return; // reader already scrolled on
+            if (currentMa !== s.ma) {
+                globe.globeImageUrl(textureUrl(frame));
+                currentMa = s.ma;
+            }
+            // after the impact there are no more dinosaur pins
+            pinObjs.clear();
+            globe.customLayerData(s.ma < 70 ? [] : (paleoPoints.points[String(frame)] ?? []));
+        }
+
+        // A chapter becomes active when it crosses the middle of the screen
+        const observer = new IntersectionObserver(entries => {
+            for (const e of entries) if (e.isIntersecting) setScene(e.target.dataset.step);
+        }, { rootMargin: "-50% 0px -50% 0px" });
+        document.querySelectorAll(".step[data-step]").forEach(el => observer.observe(el));
+
+        await textureReady[250];
+        document.getElementById("loading").remove();
+        setScene("hook");
+    </script>
+
+    <script>
+        fetch("header.html")
+            .then(response => {
+                if (!response.ok) throw new Error(`HTTP error: ${response.status}`);
+                return response.text();
+            })
+            .then(html => {
+                const placeholder = document.getElementById("header-placeholder");
+                placeholder.innerHTML = html;
+                const currentPage = window.location.pathname.split("/").pop() || "index.html";
+                document.querySelectorAll(".tab-btn").forEach(link => {
+                    if (link.getAttribute("href") === currentPage) link.classList.add("active");
+                });
+            })
+            .catch(error => console.error("Header loading failed:", error));
+    </script>
+</body>
+
+</html>

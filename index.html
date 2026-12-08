@@ -1367,6 +1367,17 @@
 
         setTime(START_MA);
 
+        // Deep link from the Story page: index.html#dino=<occurrence_no> jumps to a time where
+        // that fossil has a pin and opens its full profile
+        const deepNo = Number(new URLSearchParams(location.hash.slice(1)).get("dino"));
+        const deepDino = dinoByNo.get(deepNo);
+        if (deepDino) {
+            const frame = frames.find(f => (paleoPoints.points[String(f)] ?? []).some(p => p[0] === deepNo));
+            if (frame != null) await setTime(frame);
+            const point = (paleoPoints.points[String(state.ma)] ?? []).find(p => p[0] === deepNo);
+            showDetails(deepDino, point);
+        }
+
     </script>
 
     <script>
