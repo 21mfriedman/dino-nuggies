@@ -61,159 +61,144 @@
                 box-shadow: inset -2px -2px 3px rgba(0, 0, 0, 0.3);
             }
 
-        /* Sam: restyled the sidebar (dinosaur info panel on the globe) */
+        /* Sidebar (dinosaur info panel on the globe) */
         .sidebar {
+            --line: rgba(255, 255, 255, 0.12);
+            --text: #e8edf5;
+            --muted: #9aa7ba;
             position: absolute;
-            top: 20px;
-            right: 20px;
-            width: 300px;
-            max-height: 600px;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            width: 360px;
+            max-width: 100%;
             overflow-y: auto;
             box-sizing: border-box;
-            padding: 18px 20px 20px;
-            background: rgba(28, 39, 56, 0.85);
-            backdrop-filter: blur(8px);
-            -webkit-backdrop-filter: blur(8px);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            border-radius: 12px;
-            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
-            color: white;
+            padding: 18px 20px;
+            background: #1c2738;
+            border-left: 1px solid var(--line);
+            color: var(--text);
             font-family: Georgia, "Times New Roman", serif;
-            font-size: 15px;
-            line-height: 1.45;
             z-index: 10;
         }
 
-        .sidebar-header {
-            position: relative;
-            padding: 0 28px 12px 0;
-            margin-bottom: 14px;
-            border-bottom: 1px solid rgba(242, 177, 52, 0.4);
-        }
-
-        .sidebar-name {
-            margin: 0 0 6px;
-            font-size: 24px;
-            font-weight: normal;
-            font-style: italic;
-            letter-spacing: 0.01em;
-            line-height: 1.2;
-        }
-
-        .sidebar-close {
-            position: absolute;
-            top: -6px;
-            right: -8px;
-            width: 30px;
-            height: 30px;
-            background: none;
-            border: none;
-            border-radius: 50%;
-            color: #9fb3c8;
-            font-size: 22px;
-            line-height: 1;
-            cursor: pointer;
-        }
-
-            .sidebar-close:hover {
-                background: rgba(255, 255, 255, 0.1);
-                color: white;
+            .sidebar *,
+            .sidebar *::before,
+            .sidebar *::after {
+                box-sizing: border-box;
             }
 
-        .pills {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 6px;
-        }
-
-        .pill {
-            padding: 1px 8px;
-            border-radius: 3px;
-            font-size: 13px;
-            font-variant: small-caps;
-            letter-spacing: 0.04em;
-            background: none;
-            color: #f2b134;
-            border: 1px solid rgba(242, 177, 52, 0.5);
-        }
-
-            .pill.diet {
-                color: #c9d4e8;
-                border-color: rgba(201, 212, 232, 0.4);
+            .sidebar .close {
+                position: absolute;
+                top: 10px;
+                right: 12px;
+                background: none;
+                border: 0;
+                font: inherit;
+                font-size: 24px;
+                cursor: pointer;
+                color: var(--muted);
             }
 
-        .sidebar-shape {
-            margin: 0 0 14px;
-            padding: 12px 10px 10px;
-            background: rgba(16, 24, 39, 0.7);
-            border-radius: 8px;
-            text-align: center;
-        }
+                .sidebar .close:hover {
+                    color: #fff;
+                }
 
-        .sidebar-shape-caption {
-            font-size: 12px;
-            font-style: italic;
-            color: #9fb3c8;
-            margin-top: 6px;
-            line-height: 1.5;
-        }
-
-        .fact-grid {
-            display: grid;
-            grid-template-columns: auto 1fr;
-            gap: 8px 14px;
-            margin: 0;
-        }
-
-        .fact-grid {
-            gap: 0 14px;
-        }
-
-            .fact-grid dt,
-            .fact-grid dd {
-                padding: 6px 0;
-                border-bottom: 1px dotted rgba(255, 255, 255, 0.15);
+            .sidebar h2 {
+                margin: 4px 0 4px;
+                font-size: 22px;
             }
 
-            .fact-grid dt {
-                font-size: 14px;
-                font-variant: small-caps;
+            .sidebar .p-type {
+                font-size: 12px;
+                font-weight: 600;
+                text-transform: uppercase;
                 letter-spacing: 0.05em;
-                text-transform: lowercase;
-                color: #9fb3c8;
             }
 
-            .fact-grid dd {
+            .sidebar .p-range {
+                font-size: 14px;
+            }
+
+            .sidebar .p-sub {
+                font-size: 12px;
+                color: var(--muted);
+                margin-top: 2px;
+            }
+
+            .sidebar dl {
+                display: grid;
+                grid-template-columns: max-content 1fr;
+                gap: 6px 12px;
+                margin: 16px 0;
+                font-size: 13px;
+            }
+
+            .sidebar dt {
+                color: var(--muted);
+            }
+
+            .sidebar dd {
                 margin: 0;
-                color: white;
                 word-break: break-word;
             }
 
-            .fact-grid .muted {
-                color: #9fb3c8;
+            .sidebar .muted {
+                color: var(--muted);
                 font-style: italic;
             }
 
-        .sidebar .moreInfo {
-            margin-top: 18px;
-            width: 100%;
-            padding: 9px;
-            background: #eb4034;
-            border: none;
-            border-radius: 4px;
-            color: white;
-            font: inherit;
-            font-variant: small-caps;
-            letter-spacing: 0.06em;
-            font-size: 16px;
-            cursor: pointer;
-        }
-
-            .sidebar .moreInfo:hover {
-                background: #ff5244;
+            /* silhouette + human for scale (shapeSvg markup) */
+            .sidebar .sidebar-shape {
+                margin-top: 16px;
+                padding: 8px;
+                background: rgba(0, 0, 0, 0.2);
+                border-radius: 8px;
+                text-align: center;
             }
 
-        /* Sam: restyled the full-page detailed view to the same style as the sidebar */
+            .sidebar .sidebar-shape-caption {
+                font-size: 11px;
+                color: var(--muted);
+                margin-top: 4px;
+                line-height: 1.5;
+            }
+
+            .sidebar .profile-btn {
+                display: block;
+                width: 100%;
+                padding: 12px 14px;
+                border: 0;
+                border-radius: 8px;
+                background: var(--c);
+                color: #0b1220;
+                font: inherit;
+                font-size: 16px;
+                font-weight: 700;
+                letter-spacing: 0.02em;
+                cursor: pointer;
+                box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35), inset 0 -2px 0 rgba(0, 0, 0, 0.18);
+                transition: filter 0.12s, transform 0.12s;
+            }
+
+                .sidebar .profile-btn:hover {
+                    filter: brightness(1.12);
+                    transform: translateY(-1px);
+                }
+
+                .sidebar .profile-btn:focus-visible {
+                    outline: 2px solid #fff;
+                    outline-offset: 2px;
+                }
+
+            .sidebar .taxo {
+                font-size: 11px;
+                color: var(--muted);
+                margin-top: 12px;
+                line-height: 1.5;
+            }
+
+        /* Full-page detailed view */
         .detail {
             position: absolute;
             inset: 0;
@@ -274,6 +259,27 @@
             font-size: 17px;
         }
 
+        .detail .pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .detail .pill {
+            padding: 1px 8px;
+            border-radius: 3px;
+            font-size: 13px;
+            font-variant: small-caps;
+            letter-spacing: 0.04em;
+            color: #f2b134;
+            border: 1px solid rgba(242, 177, 52, 0.5);
+        }
+
+            .detail .pill.diet {
+                color: #c9d4e8;
+                border-color: rgba(201, 212, 232, 0.4);
+            }
+
         .detail-columns {
             display: grid;
             grid-template-columns: 1.2fr 1fr;
@@ -281,9 +287,8 @@
         }
 
         @media (max-width: 800px) {
-            .detail-columns {
-                grid-template-columns: 1fr;
-            }
+            .detail-columns { grid-template-columns: 1fr; }
+            .detail { padding: 24px 20px 40px; }
         }
 
         .detail-hero {
@@ -344,6 +349,23 @@
             border-top: 1px solid rgba(255, 255, 255, 0.1);
         }
 
+        /* silhouette + human for scale (shapeSvg's .sidebar-shape markup) */
+        .detail .sidebar-shape {
+            margin: 0 0 14px;
+            padding: 12px 10px 10px;
+            background: rgba(16, 24, 39, 0.7);
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .detail .sidebar-shape-caption {
+            font-size: 12px;
+            font-style: italic;
+            color: #9fb3c8;
+            margin-top: 6px;
+            line-height: 1.5;
+        }
+
         .detail-table {
             width: 100%;
             border-collapse: collapse;
@@ -364,9 +386,51 @@
                     white-space: nowrap;
                 }
 
-            .detail-table.compact {
-                font-size: 14px;
-                width: auto;
+        .detail-taxo {
+            font-size: 12px;
+            color: #9fb3c8;
+            margin-top: 12px;
+            line-height: 1.5;
+        }
+
+        .detail-note {
+            margin: -4px 0 12px;
+            font-size: 13px;
+            font-style: italic;
+            color: #9fb3c8;
+        }
+
+        .detail-scroll {
+            max-height: 420px;
+            overflow: auto;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 4px;
+        }
+
+        .detail-occ {
+            border-collapse: collapse;
+            font-size: 13px;
+            min-width: 100%;
+        }
+
+            .detail-occ th {
+                position: sticky;
+                top: 0;
+                background: #22304a;
+                color: #9fb3c8;
+                font-weight: normal;
+                text-align: left;
+                font-variant: small-caps;
+                letter-spacing: 0.05em;
+                text-transform: lowercase;
+                padding: 7px 12px;
+                white-space: nowrap;
+            }
+
+            .detail-occ td {
+                padding: 6px 12px;
+                border-top: 1px dotted rgba(255, 255, 255, 0.12);
+                white-space: nowrap;
             }
 
         .detail-gallery {
@@ -381,7 +445,16 @@
                 border: 1px solid rgba(255, 255, 255, 0.08);
                 border-radius: 4px;
                 overflow: hidden;
+                cursor: zoom-in;
+                transition: border-color 0.15s, transform 0.15s;
             }
+
+                .detail-gallery figure:hover,
+                .detail-gallery figure:focus-visible {
+                    border-color: rgba(242, 177, 52, 0.6);
+                    transform: translateY(-2px);
+                    outline: none;
+                }
 
             .detail-gallery img {
                 width: 100%;
@@ -402,103 +475,77 @@
             font-style: italic;
         }
 
-        /* Sam: gallery thumbnails are clickable (zoom cursor, gold border on hover) */
-        .detail-gallery figure {
-            cursor: zoom-in;
-            transition: border-color 0.15s, transform 0.15s;
-        }
-
-            .detail-gallery figure:hover,
-            .detail-gallery figure:focus-visible {
-                border-color: rgba(242, 177, 52, 0.6);
-                transform: translateY(-2px);
-                outline: none;
-            }
-
         /* Sam: lightbox. Click a gallery photo to view it large and step through them */
         .lightbox {
-            position: fixed;
-            inset: 0;
-            z-index: 100;
-            display: none;
-            align-items: center;
-            justify-content: center;
-            background: rgba(8, 12, 20, 0.92);
-            font-family: Georgia, "Times New Roman", serif;
-            color: white;
+          position: fixed;
+          inset: 0;
+          z-index: 100;
+          display: none;
+          align-items: center;
+          justify-content: center;
+          background: rgba(10, 15, 26, 0.94);
+          font-family: Georgia, "Times New Roman", serif;
+          color: #e8edf5;
         }
 
-            .lightbox.open {
-                display: flex;
-            }
+        .lightbox.open {
+          display: flex;
+        }
 
         .lightbox-stage {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            max-width: calc(100vw - 160px);
-            max-height: calc(100vh - 60px);
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          max-width: calc(100vw - 160px);
+          max-height: calc(100vh - 60px);
         }
 
-            .lightbox-stage img {
-                max-width: 100%;
-                max-height: calc(100vh - 160px);
-                object-fit: contain;
-                border: 1px solid rgba(255, 255, 255, 0.1);
-                border-radius: 4px;
-                background: #101827;
-            }
+        .lightbox-stage img {
+          max-width: 100%;
+          max-height: calc(100vh - 160px);
+          object-fit: contain;
+          border: 1px solid rgba(255, 255, 255, 0.12);
+          border-radius: 8px;
+          background: #101827;
+        }
 
         .lightbox-caption {
-            margin-top: 12px;
-            max-width: 720px;
-            text-align: center;
-            font-style: italic;
-            color: #c9d4e8;
-            font-size: 15px;
+          margin-top: 12px;
+          max-width: 720px;
+          text-align: center;
+          color: #e8edf5;
+          font-size: 14px;
         }
 
         .lightbox-counter {
-            margin-top: 6px;
-            font-variant: small-caps;
-            letter-spacing: 0.06em;
-            color: #9fb3c8;
-            font-size: 14px;
+          margin-top: 6px;
+          color: #9aa7ba;
+          font-size: 12px;
         }
 
         .lightbox button {
-            position: absolute;
-            background: rgba(28, 39, 56, 0.8);
-            border: 1px solid rgba(242, 177, 52, 0.4);
-            color: #f2b134;
-            border-radius: 50%;
-            width: 48px;
-            height: 48px;
-            font-size: 26px;
-            line-height: 1;
-            cursor: pointer;
+          position: absolute;
+          display: grid;
+          place-items: center;
+          background: rgba(28, 39, 56, 0.9);
+          border: 1px solid rgba(255, 255, 255, 0.3);
+          color: #fff;
+          border-radius: 50%;
+          width: 44px;
+          height: 44px;
+          font-size: 24px;
+          line-height: 1;
+          cursor: pointer;
         }
 
-            .lightbox button:hover {
-                background: rgba(242, 177, 52, 0.15);
-            }
-
-        .lightbox-prev {
-            left: 24px;
-            top: 50%;
-            transform: translateY(-50%);
+        .lightbox button:hover {
+          background: #eb4034;
+          border-color: #eb4034;
         }
 
-        .lightbox-next {
-            right: 24px;
-            top: 50%;
-            transform: translateY(-50%);
-        }
-
-        .lightbox-close {
-            top: 20px;
-            right: 24px;
-        }
+        .lightbox-prev { left: 24px; top: 50%; transform: translateY(-50%); }
+        .lightbox-next { right: 24px; top: 50%; transform: translateY(-50%); }
+        .lightbox-close { top: 20px; right: 24px; }
     </style>
 </head>
 
@@ -568,10 +615,13 @@
         const paleoPoints = await json("https://21mfriedman.github.io/dino-nuggies/public/paleo/points.json");
 
         // Sam: added body-shape silhouettes from shapes.csv for sidebar
-        const [shapeRows, svgRows] = await Promise.all([
+        const [shapeRows, svgRows, jpRows] = await Promise.all([
             csv("https://21mfriedman.github.io/dino-nuggies/data/raw/shapes.csv"),
-            csv("https://21mfriedman.github.io/dino-nuggies/data/raw/dinosaur_svg_data.csv")
+            csv("https://21mfriedman.github.io/dino-nuggies/data/raw/dinosaur_svg_data.csv"),
+            // extra facts (species, named by, taxonomy, NHM link) for the full profile, same as timeline.html
+            csv("https://21mfriedman.github.io/dino-nuggies/data/raw/jurassic_park.csv").catch(() => [])
         ]);
+        const jpByDino = new Map(jpRows.map(r => [r.name.toLowerCase(), r]));
         const shapeByName = new Map(shapeRows.map(s => [s.bodyshape, s]));
         const bodyshapeByDino = new Map(svgRows.map(r => [r.dinosaur_name.toLowerCase(), r.bodyshape]));
         const humanPoseByDino = new Map(svgRows.map(r => [r.dinosaur_name.toLowerCase(), r.human_position]));
@@ -588,7 +638,7 @@
             return shapeByName.has(type) ? type : null;
         }
 
-        // Dinosaur type colours: the same groups and colours as the timeline page.
+        // Dinosaur type colours
         // Used for the pins, the pin key, and the silhouettes in the sidebar / full profile.
         const GROUPS = [
             { key: "large theropod", label: "Large theropods", color: "#ef6a4c" },
@@ -789,8 +839,41 @@
         detailView.style.display = "none";
         app.appendChild(detailView);
 
+        // Epochs, number formatting and per-species summary, for the full profile
+        const EPOCHS = [
+            { name: "Early Triassic", start: 251.9, end: 247.2 },
+            { name: "Middle Triassic", start: 247.2, end: 237.0 },
+            { name: "Late Triassic", start: 237.0, end: 201.4 },
+            { name: "Early Jurassic", start: 201.4, end: 174.7 },
+            { name: "Middle Jurassic", start: 174.7, end: 161.5 },
+            { name: "Late Jurassic", start: 161.5, end: 145.0 },
+            { name: "Early Cretaceous", start: 145.0, end: 100.5 },
+            { name: "Late Cretaceous", start: 100.5, end: 66.0 },
+            { name: "Paleocene", start: 66.0, end: 56.0 }
+        ];
+        const epochOf = ma => EPOCHS.find(e => ma <= e.start && ma > e.end)?.name ?? periodOf(ma);
+        const fmt = v => (Math.round(v * 10) / 10).toString();
+        const esc = s => String(s ?? "").replace(/[&<>"']/g, c =>
+            ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+        // One summary per dinosaur name across all its fossil occurrences (like a bar on the timeline)
+        const speciesByName = new Map();
+        for (const d of dinoData) {
+            if (!d.name) continue;
+            let s = speciesByName.get(d.name);
+            if (!s) speciesByName.set(d.name, s = { maxMa: -Infinity, minMa: Infinity, n: 0, regions: new Map(), rows: [] });
+            s.rows.push(d);
+            if (d.max_ma != null) s.maxMa = Math.max(s.maxMa, d.max_ma);
+            if (d.min_ma != null) s.minMa = Math.min(s.minMa, d.min_ma);
+            s.n++;
+            if (d.region) s.regions.set(d.region, (s.regions.get(d.region) ?? 0) + 1);
+        }
+        const speciesList = [...speciesByName.values()].filter(s => isFinite(s.maxMa) && isFinite(s.minMa));
+
         const show = v => (v == null || v === "" ? "unknown" : v);
         const row = (label, value) => `<tr><td>${label}</td><td>${value}</td></tr>`;
+        // one table cell from dinosaurs.csv: escaped, with a dash for empty values
+        const cellVal = v => (v == null || v === "" ? `<span class="muted">–</span>` : esc(v));
         const fixUrl = src => (src.startsWith("//") ? "https:" + src : src);
 
         // Pull description + images from Wikipedia
@@ -842,25 +925,41 @@
             detailView.scrollTop = 0;
             detailView.dataset.current = String(dinosaur.occurrence_no);
 
-            const occurrences = dinoData.filter(d => d.name === dinosaur.name).length;
-
-            // Sam: restyled page layout (classic header, quick facts card with silhouette, gallery and data sections).
-            // Same period/diet tags as the sidebar
-            const from = periodOf(dinosaur.max_ma), to = periodOf(dinosaur.min_ma);
-            const pills = [
-                dinosaur.max_ma != null && dinosaur.min_ma != null
-                    ? `<span class="pill">${from === to ? from : `${from}–${to}`}</span>` : "",
-                dinosaur.diet ? `<span class="pill diet">${dinosaur.diet}</span>` : ""
-            ].join("");
+            // silhouette for scale, facts list, links and taxonomy. Wikipedia image/summary and gallery added on top.
+            const g = GROUP[groupOf(dinosaur.type)];
+            const j = jpByDino.get(String(dinosaur.name).toLowerCase());
+            const sp = speciesByName.get(dinosaur.name) ?? { maxMa: dinosaur.max_ma, minMa: dinosaur.min_ma, n: 1, regions: new Map(), rows: [dinosaur] };
+            // every fossil occurrence of this dinosaur in dinosaurs.csv, for the "All recorded fossil data" table
+            const d = sp;
+            const cols = dinoData.columns ?? Object.keys(dinosaur);
+            const hasRange = isFinite(sp.maxMa) && isFinite(sp.minMa);
+            const startEp = hasRange ? epochOf(sp.maxMa) : "", endEp = hasRange ? epochOf(sp.minMa + 0.001) : "";
+            const overlap = hasRange
+                ? speciesList.filter(o => o !== sp && o.maxMa > sp.minMa && o.minMa < sp.maxMa).length : 0;
+            const regionList = [...sp.regions].sort((a, b) => b[1] - a[1]).map(([k]) => k);
+            const regions = regionList.slice(0, 6).join(", ") + (regionList.length > 6 ? ` +${regionList.length - 6} more` : "");
+            const nhm = j?.link && /^https:\/\//.test(j.link) ? j.link : null;
+            const fact = (k, v, raw = false) => v != null && v !== "" ? row(k, raw ? v : esc(v)) : "";
+            const unknownOr = v => (v == null || v === "" || v === "unknown" ? `<span class="muted">unknown</span>` : esc(v));
+            const diet = dinosaur.diet ?? j?.diet;
+            const from = hasRange ? periodOf(sp.maxMa) : "", to = hasRange ? periodOf(sp.minMa + 0.001) : "";
+            const links = [
+                `<a href="timeline.html#${encodeURIComponent(dinosaur.name)}">View on timeline →</a>`,
+                nhm ? `<a href="${esc(nhm)}" target="_blank" rel="noopener">NHM Dino Directory ↗</a>` : ""
+            ].filter(Boolean).join(" · ");
 
             detailView.innerHTML = `
                     <div class="detail-inner">
                       <button class="back">← Back to globe</button>
 
                       <header class="detail-header">
-                        <h1 class="detail-name">${dinosaur.name}</h1>
-                        <p class="detail-subtitle">${show(dinosaur.family)} · ${show(dinosaur.class)}</p>
-                        ${pills ? `<div class="pills">${pills}</div>` : ""}
+                        <h1 class="detail-name">${esc(dinosaur.name)}</h1>
+                        <p class="detail-subtitle">${unknownOr(dinosaur.family)} · ${unknownOr(dinosaur.class)}</p>
+                        <div class="pills">
+                          ${hasRange ? `<span class="pill">${from === to ? from : `${from}–${to}`}</span>` : ""}
+                          ${diet && diet !== "unknown" ? `<span class="pill diet">${esc(diet)}</span>` : ""}
+                          <span class="pill" style="color:${g.color};border-color:${g.color}99">${esc(g.label)}</span>
+                        </div>
                       </header>
 
                       <div class="detail-columns">
@@ -873,15 +972,25 @@
                           <h3>Quick facts</h3>
                           ${shapeSvg(bodyshapeOf(dinosaur, dinosaur.name), dinosaur, dinosaur.name)}
                           <table class="detail-table">
-                            ${row("Type", show(dinosaur.type))}
-                            ${row("Class", show(dinosaur.class))}
-                            ${row("Family", show(dinosaur.family))}
-                            ${row("Diet", show(dinosaur.diet))}
-                            ${row("Range", `${dinosaur.max_ma}–${dinosaur.min_ma} mya`)}
-                            ${row("Paleo-coords", point ? `${(+point[2]).toFixed(2)}°, ${(+point[1]).toFixed(2)}°` : `<span class="muted">not shown at this time</span>`)}
-                            ${row("Occurrence #", dinosaur.occurrence_no)}
-                            ${row("Fossil finds", `${occurrences} in dataset`)}
+                            ${fact("Diet", diet)}
+                            ${fact("Type", dinosaur.type ?? j?.type)}
+                            ${fact("Length", dinosaur.length_m != null ? `${dinosaur.length_m} m` : j?.length)}
+                            ${fact("Class", dinosaur.class)}
+                            ${fact("Family", dinosaur.family)}
+                            ${fact("Species", j?.species)}
+                            ${fact("Named by", j?.named_by)}
+                            ${fact("Lived in", j?.lived_in)}
+                            ${fact("Fossils found", regions)}
+                            ${fact("Occurrences", String(sp.n))}
+                            ${fact("This fossil", `#${dinosaur.occurrence_no} · ${dinosaur.max_ma}–${dinosaur.min_ma} Ma`)}
+                            ${fact("Paleo-coords", point ? `${(+point[2]).toFixed(2)}°, ${(+point[1]).toFixed(2)}°` : `<span class="muted">not shown at this time</span>`, true)}
+                            ${hasRange ? fact("Range", `${fmt(sp.maxMa)}–${fmt(sp.minMa)} million years ago`) : ""}
+                            ${hasRange ? fact("Epochs", startEp === endEp ? startEp : `${startEp} to ${endEp}`) : ""}
+                            ${hasRange ? fact("Lived for", `${fmt(sp.maxMa - sp.minMa)} million years`) : ""}
+                            ${hasRange ? fact("Contemporaries", `${overlap} other dinosaur${overlap === 1 ? "" : "s"} overlap in time`) : ""}
+                            ${fact("More", links, true)}
                           </table>
+                          ${j?.taxonomy ? `<div class="detail-taxo">${esc(j.taxonomy.split(" ").join(" › "))}</div>` : ""}
                         </aside>
                       </div>
 
@@ -895,6 +1004,17 @@
                         <table class="detail-table compact">
                           ${Object.entries(dinosaur).map(([k, v]) => row(k.replace(/_/g, " "), show(v))).join("")}
                         </table>
+                      </section>
+
+                      <section class="detail-section">
+                        <h3>All recorded fossil data</h3>
+                        <p class="detail-note">${d.n} fossil occurrence${d.n === 1 ? "" : "s"} in dinosaurs.csv</p>
+                        <div class="detail-scroll">
+                          <table class="detail-occ">
+                            <thead><tr>${cols.map(c => `<th>${esc(c.replace(/_/g, " "))}</th>`).join("")}</tr></thead>
+                            <tbody>${d.rows.map(r => `<tr>${cols.map(c => `<td>${cellVal(r[c])}</td>`).join("")}</tr>`).join("")}</tbody>
+                          </table>
+                        </div>
                       </section>
                     </div>
               `;
@@ -1040,50 +1160,54 @@
             const maxMa = occ.maxMa ?? dinosaur.max_ma;
             const minMa = occ.minMa ?? dinosaur.min_ma;
 
-            // Sam: restyled sidebar content. Header with name + tags, silhouette with human for scale,
-            // facts as a two-column grid, lat/long combined into one "Paleo-coords" line.
-            // Header pills: period (or "Jurassic–Cretaceous" if it spans two) and diet
-            const pills = [];
-            if (maxMa != null && minMa != null) {
-                const from = periodOf(maxMa), to = periodOf(minMa);
-                pills.push(`<span class="pill">${from === to ? from : `${from}–${to}`}</span>`);
-            }
-            if (dinosaur.diet) pills.push(`<span class="pill diet">${dinosaur.diet}</span>`);
-
-            const fact = (label, value) => `<dt>${label}</dt><dd>${value}</dd>`;
+            // Sam: updated layout for side panel: group label, name, time range, silhouette for scale,
+            // facts list, then the full profile button in the group's colour.
+            const name = dinoName(no);
+            const g = GROUP[groupOf(dinosaur.type)];
+            const j = jpByDino.get(String(name).toLowerCase());
+            const hasRange = maxMa != null && minMa != null;
+            const startEp = hasRange ? epochOf(maxMa) : "", endEp = hasRange ? epochOf(minMa + 0.001) : "";
+            const fact = (label, value, raw = false) =>
+                value != null && value !== "" ? `<dt>${label}</dt><dd>${raw ? value : esc(value)}</dd>` : "";
             const coords = point
                 ? `${(+point[2]).toFixed(2)}°, ${(+point[1]).toFixed(2)}°`
                 : `<span class="muted">No fossil position at ${state.ma} Ma</span>`;
 
             sidebar.innerHTML = `
-                <div class="sidebar-header">
-                  <h2 class="sidebar-name">${dinoName(no)}</h2>
-                  <button class="sidebar-close" aria-label="Close">&times;</button>
-                  ${pills.length ? `<div class="pills">${pills.join("")}</div>` : ""}
-                </div>
+                <button class="close" aria-label="Close details">×</button>
+                <div class="p-type" style="color:${g.color}">● ${esc(g.label)}</div>
+                <h2>${esc(name)}</h2>
+                ${hasRange ? `
+                  <div class="p-range">${fmt(maxMa)} – ${fmt(minMa)} million years ago</div>
+                  <div class="p-sub">${startEp === endEp ? startEp : `${startEp} to ${endEp}`} · lived for ${fmt(maxMa - minMa)} million years</div>` : ""}
 
-                ${shapeSvg(bodyshapeOf(dinosaur, dinoName(no)), dinosaur, dinoName(no))}
+                ${shapeSvg(bodyshapeOf(dinosaur, name), dinosaur, name)}
 
-                <dl class="fact-grid">
-                  ${fact("Type", show(dinosaur.type))}
-                  ${fact("Class", show(dinosaur.class))}
-                  ${fact("Family", show(dinosaur.family))}
-                  ${fact("Alive Between", `${maxMa}–${minMa} MYA`)}
-                  ${fact("Paleo-coords", coords)}
+                <dl>
+                  ${fact("Diet", dinosaur.diet ?? j?.diet)}
+                  ${fact("Type", dinosaur.type ?? j?.type)}
+                  ${fact("Length", dinosaur.length_m != null ? `${dinosaur.length_m} m` : j?.length)}
+                  ${fact("Class", dinosaur.class)}
+                  ${fact("Family", dinosaur.family)}
+                  ${fact("Species", j?.species)}
+                  ${fact("Named by", j?.named_by)}
+                  ${fact("Lived in", j?.lived_in)}
+                  ${fact("Paleo-coords", coords, true)}
                 </dl>
 
-                ${dinoByNo.has(no) ? `<button class="moreInfo">View full profile →</button>` : ""}
+                ${dinoByNo.has(no) ? `<button class="profile-btn" style="--c:${g.color}">View full profile →</button>` : ""}
+                ${j?.taxonomy ? `<div class="taxo">${esc(j.taxonomy.split(" ").join(" › "))}</div>` : ""}
               `;
 
             sidebar.style.display = "block";
 
-            sidebar.querySelector(".sidebar-close").onclick = () => {
+            sidebar.querySelector(".close").onclick = () => {
                 sidebar.style.display = "none";
                 state.selectedNo = null;
                 refreshPinSelection();
             };
             refreshPinSelection();
-            const more = sidebar.querySelector(".moreInfo"); // only shown if the dinosaur is in dinosaurs.csv (as in [S]'s guard)
+            const more = sidebar.querySelector(".profile-btn"); // only shown if the dinosaur is in dinosaurs.csv (as in [S]'s guard)
             if (more) more.onclick = () => showDetails(dinosaur, point);
         }
 
