@@ -778,7 +778,7 @@
             BURY: 0.5,        // how far the needle sinks into the globe
             MIN_TILT: 12,     // degrees away from straight up
             MAX_TILT: 50,
-            SELECTED_SCALE: 1.6,
+            SELECTED_SCALE: 2.2,
         };
         const UP = new THREE.Vector3(0, 1, 0);
         const needleGeo = new THREE.CylinderGeometry(0.07, 0.015, PIN.LENGTH + PIN.BURY, 6)
@@ -805,6 +805,10 @@
         const pinObjs = new Map(); // occurrence_no -> current pin object (for highlighting the selected one)
         function refreshPinSelection() {
             for (const [no, obj] of pinObjs) obj.scale.setScalar(no === state.selectedNo ? PIN.SELECTED_SCALE : 1);
+            // pulsing ring under the selected pin (same look as the Story page's guide pin)
+            const sel = state.selectedNo == null ? null
+                : (paleoPoints.points[String(state.ma)] ?? []).find(p => p[0] === state.selectedNo);
+            globe.ringsData(sel ? [{ lat: sel[2], lng: sel[1] }] : []);
         }
 
         function pinLabel(point) {
@@ -837,7 +841,11 @@
                 pin.scale.setScalar(no === state.selectedNo ? PIN.SELECTED_SCALE : 1);
                 pinObjs.set(no, pin);
             })
-            .customLayerLabel(pinLabel);
+            .customLayerLabel(pinLabel)
+            .ringColor(() => t => `rgba(242, 177, 52, ${1 - t})`)
+            .ringMaxRadius(5)
+            .ringPropagationSpeed(3)
+            .ringRepeatPeriod(900);
 
         // Colour key for the pins (only the types that appear in the data)
         const presentGroups = new Set(dinoData.map(d => groupOf(d.type)));
