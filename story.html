@@ -102,6 +102,25 @@
                 filter: grayscale(0.7) brightness(0.45);
             }
 
+            /* after the impact the dust settles in slowly */
+            .stage.slow {
+                transition: filter 4s ease-in 0.4s;
+            }
+
+            .stage.shake {
+                animation: shake 0.75s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+            }
+
+        @keyframes shake {
+            10% { transform: translate(-10px, 6px) rotate(-0.5deg); }
+            20% { transform: translate(9px, -7px) rotate(0.5deg); }
+            32% { transform: translate(-7px, 4px) rotate(-0.3deg); }
+            46% { transform: translate(5px, -3px) rotate(0.2deg); }
+            62% { transform: translate(-3px, 2px); }
+            80% { transform: translate(1px, -1px); }
+            100% { transform: none; }
+        }
+
         #globeViz {
             position: absolute;
             inset: 0;
@@ -112,17 +131,19 @@
             position: absolute;
             inset: 0;
             pointer-events: none;
-            background: radial-gradient(circle at 55% 50%, rgba(255, 236, 190, 0.95), rgba(235, 64, 52, 0.55) 30%, transparent 65%);
+            /* --fx/--fy are set from the impact site's screen position */
+            background: radial-gradient(circle at var(--fx, 55%) var(--fy, 50%), rgba(255, 255, 240, 1), rgba(255, 210, 130, 0.95) 5%, rgba(235, 64, 52, 0.65) 22%, rgba(120, 20, 10, 0.3) 48%, transparent 75%);
             opacity: 0;
         }
 
             .flash.go {
-                animation: flash 2.4s ease-out;
+                animation: flash 2.8s ease-out;
             }
 
         @keyframes flash {
             0% { opacity: 0; }
-            8% { opacity: 1; }
+            3% { opacity: 1; }
+            20% { opacity: 0.85; }
             100% { opacity: 0; }
         }
 
@@ -371,7 +392,7 @@
         }
 
         @media (prefers-reduced-motion: reduce) {
-            .scroll-hint, .flash.go { animation: none; }
+            .scroll-hint, .flash.go, .stage.shake { animation: none; }
         }
     </style>
 </head>
@@ -399,7 +420,7 @@
                 <p>Not quite where its bones are today. The ground under every dinosaur was moving the whole time:
                     continents slid apart and oceans opened up between them.
                     This is the story of <b data-stat="totalOcc">…</b> dinosaur fossils, placed back where they were
-                    when the animals were alive.</p>
+                    when dinosaurs still roamed the Earth.</p>
                 <div class="scroll-hint">Scroll to travel through time ↓</div>
             </div>
         </section>
@@ -448,7 +469,9 @@
                 <p>This dense cluster is the <b>Morrison Formation</b> in today's Wyoming, Colorado and Utah, home to
                     <i>Diplodocus</i>, <i>Allosaurus</i>, and <i>Stegosaurus</i> </p>
                 <div class="stat"><b data-stat="pins150">…</b><span>fossil pins at 150 Ma</span></div>
-                <div class="guide" data-guide="Brachiosaurus"></div>
+                <div class="guide" data-guide="Diplodocus"></div>
+                <div class="guide" data-guide="Allosaurus"></div>
+                <div class="guide" data-guide="Stegosaurus"></div>
             </div>
         </section>
 
@@ -456,7 +479,7 @@
         <section class="step" data-step="cretaceous">
             <div class="card">
                 <div class="kicker">Cretaceous · 100 million years ago</div>
-                <h2>A map you almost recognise</h2>
+                <h2>A map you almost recognize</h2>
                 <p>South America has pulled away from Africa, and India is drifting north on its own.
                     The continents start to look familiar.</p>
                 <div class="stat"><b data-stat="creOcc">…</b><span>Cretaceous fossil records, from <span data-stat="creNames">…</span> different dinosaurs, the most of any period</span></div>
@@ -466,10 +489,11 @@
         <section class="step" data-step="trex">
             <div class="card">
                 <div class="kicker">Late Cretaceous · 70 million years ago</div>
-                <h2>Here's your <i>T. rex</i></h2>
+                <h2>Rex marks the spot!</i></h2>
                 <p>A shallow sea splits North America in two. On the western shore lived <i>Tyrannosaurus</i>,
                     alongside <i>Triceratops</i> and the duck-billed hadrosaurs.</p>
-                <p>To answer the opening question: its fossil site in Alberta sits at about
+                    <p>So where  would a T. rex have been standing 70 million years ago? </p>
+                    <p>Its fossil site in Alberta sits at about
                     <b data-stat="trexModern">…</b> N today, but 70 million years ago that ground was at about
                     <b data-stat="trexPaleo">…</b> N, farther north than it is now.</p>
                 <div class="stat"><b data-stat="pins70">…</b><span>fossil pins at 70 Ma, the busiest frame on the globe</span></div>
@@ -518,7 +542,7 @@
             <div class="card">
                 <div class="kicker">What the map doesn't show</div>
                 <h2>Empty isn't the same as absent</h2>
-                <p>Bones only fossilise in certain kinds of rock, that rock has to be exposed at the surface today,
+                <p>Bones only fossilize in certain kinds of rock, that rock has to be exposed at the surface today,
                     and someone has to go and dig there. Paleontologists have searched some countries far more than others.</p>
                 <div class="stat-row">
                     <div class="stat"><b data-stat="naShare">…</b><span>of all records are from North America</span></div>
@@ -561,6 +585,12 @@
         // Story chapters: each one fully describes the scene, so scrolling back up works too.
         //   ma: texture/pin frame (66 = after the impact: 70 Ma map, no pins)
         //   pov: camera; guide: dinosaur whose pin to highlight and fly to
+        //   impact: play the asteroid sequence when entering from a lit chapter
+
+        // Chicxulub crater on the 70 Ma globe. Estimated from how far nearby fossil sites
+        // (Chiapas, Coahuila) moved in reconstruct.py: about +6° latitude and +20° longitude.
+        const CHICXULUB = { lat: 27.5, lng: -70 };
+
         const STEPS = {
             hook:       { ma: 250, pov: { lat: 10, lng: 20, altitude: 2.6 }, rotate: true },
             pangaea:    { ma: 250, pov: { lat: 5, lng: 15, altitude: 2.1 } },
@@ -572,7 +602,7 @@
             giant:      { ma: 90, guide: "Argentinosaurus", altitude: 1.2 },
             sizes:      { ma: 90, pov: { lat: -30, lng: -40, altitude: 2.2 } },
             bias:       { ma: 70, pov: { lat: 35, lng: -60, altitude: 2.4 } },
-            impact:     { ma: 66, pov: { lat: 30, lng: -70, altitude: 1.9 }, dark: true },
+            impact:     { ma: 66, pov: { lat: CHICXULUB.lat + 4, lng: CHICXULUB.lng - 6, altitude: 2.0 }, dark: true, impact: true },
             end:        { ma: 66, pov: { lat: 20, lng: -40, altitude: 2.6 }, dark: true, rotate: true },
         };
 
@@ -672,16 +702,20 @@
         });
 
         // ---------- Globe ----------
+        const SHOCK_SPEED = 30; // degrees per second, shared by the shockwave ring and the dying pins
         const globe = Globe()(document.getElementById("globeViz"))
             .globeImageUrl(textureUrl(250))
             .backgroundColor("#101827")
             .showAtmosphere(true)
             .atmosphereColor("#6aa9ff")
             .atmosphereAltitude(0.2)
-            .ringColor(() => t => `rgba(242, 177, 52, ${1 - t})`)
-            .ringMaxRadius(6)
-            .ringPropagationSpeed(3)
-            .ringRepeatPeriod(1100);
+            // gold pulse on the guide pin; the impact gets a huge orange shockwave
+            .ringColor(d => d.impact
+                ? t => `rgba(255, ${Math.round(190 - 130 * t)}, 60, ${1 - t})`
+                : t => `rgba(242, 177, 52, ${1 - t})`)
+            .ringMaxRadius(d => (d.impact ? 90 : 6))
+            .ringPropagationSpeed(d => (d.impact ? SHOCK_SPEED : 3))
+            .ringRepeatPeriod(d => (d.impact ? 2400 : 1100));
         globe.controls().autoRotateSpeed = 0.25;
         globe.controls().enableZoom = false;
         const fit = () => globe.width(window.innerWidth).height(window.innerHeight);
@@ -790,7 +824,23 @@
         // ---------- Scene changes ----------
         const stage = document.getElementById("stage");
         const flash = document.getElementById("flash");
-        let currentMa = null, sceneToken = 0, wasDark = false;
+        const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const FLIGHT_MS = 1800;
+        let currentMa = null, sceneToken = 0, wasDark = false, flightDone = 0;
+
+        function restartAnimation(el, cls) {
+            el.classList.remove(cls);
+            void el.offsetWidth; // force a reflow so the animation plays again
+            el.classList.add(cls);
+        }
+
+        let atmosphere = "#6aa9ff";
+        function setDark(on, slow = false) {
+            stage.classList.toggle("slow", slow);
+            stage.classList.toggle("dark", on);
+            const color = on ? "#c0763f" : "#6aa9ff"; // dusty orange sky after the impact
+            if (color !== atmosphere) globe.atmosphereColor(atmosphere = color);
+        }
 
         async function setScene(key) {
             const s = STEPS[key];
@@ -798,6 +848,7 @@
             const token = ++sceneToken;
             const frame = Math.max(70, s.ma);
             setRibbon(s.ma);
+            removeStreak();
 
             guideName = s.guide ?? null;
             for (const [no, pin] of pinObjs) pin.scale.setScalar(pinScale(no));
@@ -806,14 +857,22 @@
 
             globe.controls().autoRotate = !!s.rotate;
             const pov = gp ? { lat: gp[2], lng: gp[1], altitude: s.altitude ?? 1.2 } : s.pov;
-            if (pov) globe.pointOfView(pov, 1800);
+            if (pov) {
+                globe.pointOfView(pov, FLIGHT_MS);
+                flightDone = performance.now() + FLIGHT_MS;
+            }
 
+            // Coming down from a lit chapter into the impact: play the full sequence.
+            // Otherwise (scrolling back up, reduced motion) just set the scene.
             const dark = !!s.dark;
-            stage.classList.toggle("dark", dark);
-            if (dark && !wasDark) {
-                flash.classList.remove("go");
-                void flash.offsetWidth; // restart the animation
-                flash.classList.add("go");
+            const playImpact = s.impact && dark && !wasDark && !reduceMotion;
+            if (!playImpact) {
+                setDark(dark);
+                if (dark && !wasDark) {
+                    flash.style.removeProperty("--fx");
+                    flash.style.removeProperty("--fy");
+                    restartAnimation(flash, "go");
+                }
             }
             wasDark = dark;
 
@@ -823,9 +882,94 @@
                 globe.globeImageUrl(textureUrl(frame));
                 currentMa = s.ma;
             }
-            // after the impact there are no more dinosaur pins
+            // after the impact there are no more dinosaur pins (the impact sequence removes them itself)
             pinObjs.clear();
-            globe.customLayerData(s.ma < 70 ? [] : (paleoPoints.points[String(frame)] ?? []));
+            globe.customLayerData(s.ma < 70 && !playImpact ? [] : (paleoPoints.points[String(frame)] ?? []));
+            if (playImpact) playImpactSequence(token);
+        }
+
+        // ---------- The asteroid ----------
+        const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+        // Runs fn(t) every frame for t = 0..1; resolves false if the reader scrolled to another chapter
+        const animate = (ms, token, fn) => new Promise(resolve => {
+            const t0 = performance.now();
+            const tick = now => {
+                if (token !== sceneToken) return resolve(false);
+                const t = Math.min(1, Math.max(0, (now - t0) / ms));
+                fn(t);
+                if (t < 1) requestAnimationFrame(tick);
+                else resolve(true);
+            };
+            requestAnimationFrame(tick);
+        });
+
+        let streak = null;
+        function makeStreak() {
+            const group = new THREE.Group();
+            group.add(new THREE.Mesh(new THREE.SphereGeometry(1.5, 16, 12), new THREE.MeshBasicMaterial({ color: "#fff4d6" })));
+            // the glowing tail: a cone whose base sits on the rock and whose tip points back along the path
+            const tail = new THREE.ConeGeometry(1.4, 24, 16, 1, true).translate(0, 12, 0);
+            group.add(new THREE.Mesh(tail, new THREE.MeshBasicMaterial({
+                color: "#ff8a3c", transparent: true, opacity: 0.8,
+                blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+            })));
+            return group;
+        }
+        function removeStreak() {
+            if (!streak) return;
+            globe.scene().remove(streak);
+            streak.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); });
+            streak = null;
+        }
+
+        async function playImpactSequence(token) {
+            // 1. let the camera finish flying to the Gulf (and the pins finish rendering)
+            await wait(Math.max(150, flightDone - performance.now()));
+            if (token !== sceneToken) return;
+
+            // 2. the asteroid streaks in from high above, speeding up as it falls
+            const vec = c => new THREE.Vector3(c.x, c.y, c.z);
+            const start = vec(globe.getCoords(CHICXULUB.lat + 14, CHICXULUB.lng - 28, 0.9));
+            const end = vec(globe.getCoords(CHICXULUB.lat, CHICXULUB.lng, 0));
+            streak = makeStreak();
+            streak.quaternion.setFromUnitVectors(UP, start.clone().sub(end).normalize());
+            streak.position.copy(start);
+            globe.scene().add(streak);
+            const landed = await animate(1000, token, t => streak.position.lerpVectors(start, end, t * t));
+            removeStreak();
+            if (!landed) return;
+
+            // 3. impact: flash where it hits, shake the screen, send out the shockwave, let the dust fall
+            const { x, y } = globe.getScreenCoords(CHICXULUB.lat, CHICXULUB.lng);
+            flash.style.setProperty("--fx", `${x}px`);
+            flash.style.setProperty("--fy", `${y}px`);
+            restartAnimation(flash, "go");
+            restartAnimation(stage, "shake");
+            setDark(true, true);
+            globe.ringsData([{ ...CHICXULUB, impact: true }]);
+
+            // 4. every pin pops and vanishes as the shockwave reaches it, nearest first
+            const centre = end.clone().normalize();
+            const POP_MS = 450;
+            const dying = [...pinObjs.values()].map(pin => {
+                const cos = THREE.MathUtils.clamp(pin.position.clone().normalize().dot(centre), -1, 1);
+                const deg = THREE.MathUtils.radToDeg(Math.acos(cos));
+                return { pin, size: pin.scale.x, delay: (deg / SHOCK_SPEED) * 1000 };
+            });
+            const total = Math.max(0, ...dying.map(d => d.delay)) + POP_MS;
+            const done = await animate(total, token, t => {
+                const now = t * total;
+                for (const d of dying) {
+                    const k = THREE.MathUtils.clamp((now - d.delay) / POP_MS, 0, 1);
+                    // swell briefly, then shrink to nothing
+                    const s = k < 0.25 ? 1 + k * 1.8 : 1.45 * (1 - (k - 0.25) / 0.75);
+                    d.pin.scale.setScalar(Math.max(0.0001, d.size * s));
+                }
+            });
+            if (!done) return;
+            pinObjs.clear();
+            globe.customLayerData([]);
         }
 
         // A chapter becomes active when it crosses the middle of the screen
