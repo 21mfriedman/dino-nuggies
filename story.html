@@ -394,11 +394,39 @@
         @media (prefers-reduced-motion: reduce) {
             .scroll-hint, .flash.go, .stage.shake { animation: none; }
         }
+
+        /* Background music toggle */
+        .music-toggle {
+            position: fixed;
+            right: 18px;
+            bottom: 18px;
+            z-index: 50;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 14px;
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            background: var(--panel);
+            color: var(--text);
+            font: inherit;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .music-toggle:hover { border-color: var(--accent); }
+        .music-toggle[aria-pressed="true"] { color: var(--accent); }
+        .music-toggle[hidden] { display: none; }
     </style>
 </head>
 
 <body>
     <div id="header-placeholder"></div>
+
+    <audio id="storyMusic" src="theme.mp3" loop preload="auto"></audio>
+    <button class="music-toggle" id="musicToggle" type="button" aria-pressed="false" title="Toggle music">
+        <span id="musicIcon">♪</span> <span id="musicLabel">Play music</span>
+    </button>
 
     <div class="ribbon" aria-hidden="true">
         <div class="ribbon-bar" id="ribbonBar"></div>
@@ -998,6 +1026,47 @@
                 });
             })
             .catch(error => console.error("Header loading failed:", error));
+    </script>
+
+    <script>
+        // Background music: browsers block audible autoplay, so start on the first click/keypress.
+        (() => {
+            const music = document.getElementById("storyMusic");
+            const toggle = document.getElementById("musicToggle");
+            const label = document.getElementById("musicLabel");
+            const icon = document.getElementById("musicIcon");
+            let userPaused = false;
+            music.volume = 0.4;
+
+            const render = () => {
+                const playing = !music.paused;
+                toggle.setAttribute("aria-pressed", String(playing));
+                label.textContent = playing ? "Pause music" : "Play music";
+                icon.textContent = playing ? "❚❚" : "♪";
+            };
+
+            const play = () => music.play().catch(() => {}).finally(render);
+
+            toggle.addEventListener("click", (e) => {
+                e.stopPropagation();
+                if (music.paused) { userPaused = false; play(); }
+                else { userPaused = true; music.pause(); render(); }
+            });
+
+            const startOnce = () => {
+                if (!userPaused && music.paused) play();
+                window.removeEventListener("pointerdown", startOnce);
+                window.removeEventListener("keydown", startOnce);
+            };
+            window.addEventListener("pointerdown", startOnce);
+            window.addEventListener("keydown", startOnce);
+
+            // Try right away (works if the browser allows it); otherwise wait for interaction.
+            play();
+
+            // Hide the button if the audio file is missing.
+            music.addEventListener("error", () => { toggle.hidden = true; });
+        })();
     </script>
 </body>
 
