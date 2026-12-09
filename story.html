@@ -1053,7 +1053,9 @@
                 else { userPaused = true; music.pause(); render(); }
             });
 
-            const startOnce = () => {
+            const startOnce = (e) => {
+                // Let the toggle button handle its own clicks, otherwise it would play then instantly pause.
+                if (e.target.closest && e.target.closest("#musicToggle")) return;
                 if (!userPaused && music.paused) play();
                 window.removeEventListener("pointerdown", startOnce);
                 window.removeEventListener("keydown", startOnce);
