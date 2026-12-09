@@ -433,6 +433,28 @@
                 white-space: nowrap;
             }
 
+            /* occurrence IDs that fly the globe to that fossil's pin */
+            .detail-occ .occ-link {
+                font: inherit;
+                color: #f0b45a;
+                background: none;
+                border: none;
+                padding: 0;
+                cursor: pointer;
+                text-decoration: underline dotted;
+                text-underline-offset: 3px;
+            }
+
+                .detail-occ .occ-link:hover,
+                .detail-occ .occ-link:focus-visible {
+                    color: #ffd08a;
+                    text-decoration-style: solid;
+                }
+
+            .detail-occ tr.current td {
+                background: rgba(240, 180, 90, 0.1);
+            }
+
         .detail-gallery {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
@@ -876,6 +898,39 @@
         const cellVal = v => (v == null || v === "" ? `<span class="muted">–</span>` : esc(v));
         const fixUrl = src => (src.startsWith("//") ? "https:" + src : src);
 
+        // Frame (Ma) where an occurrence has a pin: the current frame if it's shown there,
+        // otherwise the nearest frame in time that has it. null if it's never on the globe.
+        function frameFor(no) {
+            const has = f => (paleoPoints.points[String(f)] ?? []).some(p => p[0] === no);
+            if (has(state.ma)) return state.ma;
+            const withPin = paleoPoints.frames.filter(has);
+            if (!withPin.length) return null;
+            return withPin.reduce((a, b) => (Math.abs(b - state.ma) < Math.abs(a - state.ma) ? b : a));
+        }
+
+        // occurrence_no cells become buttons that fly to that fossil (plain text if it has no pin)
+        function occCell(r, col) {
+            if (col !== "occurrence_no" || r[col] == null || r[col] === "") return cellVal(r[col]);
+            if (frameFor(r[col]) == null) return `${esc(r[col])} <span class="muted" title="No pin on the globe for this fossil">(not mapped)</span>`;
+            return `<button type="button" class="occ-link" data-no="${esc(r[col])}" title="Show fossil #${esc(r[col])} on the globe">${esc(r[col])}</button>`;
+        }
+
+        // Close the profile, jump the time slider to a frame where this fossil has a pin,
+        // select it, open its sidebar and turn the globe to face it
+        async function flyToFossil(no) {
+            const frame = frameFor(no);
+            if (frame == null) return;
+            closeDetails();
+            stopPlaying();
+            if (frame !== state.ma) await setTime(frame);
+            const point = (paleoPoints.points[String(state.ma)] ?? []).find(p => p[0] === no);
+            if (!point) return;
+            state.selectedNo = no;
+            renderSidebar();
+            globe.controls().autoRotate = false;
+            globe.pointOfView({ lat: point[2], lng: point[1], altitude: 1.2 }, 1500);
+        }
+
         // Pull description + images from Wikipedia
         async function fetchWiki(name) {
             const base = "https://en.wikipedia.org/api/rest_v1/page";
@@ -1008,11 +1063,11 @@
 
                       <section class="detail-section">
                         <h3>All recorded fossil data</h3>
-                        <p class="detail-note">${d.n} fossil occurrence${d.n === 1 ? "" : "s"} in dinosaurs.csv</p>
+                        <p class="detail-note">${d.n} fossil occurrence${d.n === 1 ? "" : "s"} in dinosaurs.csv · click an occurrence number to see that fossil on the globe</p>
                         <div class="detail-scroll">
                           <table class="detail-occ">
                             <thead><tr>${cols.map(c => `<th>${esc(c.replace(/_/g, " "))}</th>`).join("")}</tr></thead>
-                            <tbody>${d.rows.map(r => `<tr>${cols.map(c => `<td>${cellVal(r[c])}</td>`).join("")}</tr>`).join("")}</tbody>
+                            <tbody>${d.rows.map(r => `<tr${r.occurrence_no === dinosaur.occurrence_no ? ` class="current"` : ""}>${cols.map(c => `<td>${occCell(r, c)}</td>`).join("")}</tr>`).join("")}</tbody>
                           </table>
                         </div>
                       </section>
@@ -1020,6 +1075,10 @@
               `;
 
             detailView.querySelector(".back").onclick = closeDetails;
+            detailView.querySelector(".detail-occ").onclick = e => {
+                const btn = e.target.closest(".occ-link");
+                if (btn) flyToFossil(Number(btn.dataset.no));
+            };
 
             // Fetch Wikipedia content
             const { summary, images } = await fetchWiki(dinosaur.name);
@@ -1377,6 +1436,10 @@
             const point = (paleoPoints.points[String(state.ma)] ?? []).find(p => p[0] === deepNo);
             showDetails(deepDino, point);
         }
+
+        // Deep link from the timeline's fossil table: index.html#fossil=<occurrence_no> shows that pin on the globe
+        const fossilNo = Number(new URLSearchParams(location.hash.slice(1)).get("fossil"));
+        if (fossilNo) flyToFossil(fossilNo);
 
     </script>
 

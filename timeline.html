@@ -203,6 +203,8 @@
   .detail-occ th { position: sticky; top: 0; background: #22304a; color: #9fb3c8; font-weight: normal; text-align: left;
     font-variant: small-caps; letter-spacing: 0.05em; text-transform: lowercase; padding: 7px 12px; white-space: nowrap; }
   .detail-occ td { padding: 6px 12px; border-top: 1px dotted rgba(255, 255, 255, 0.12); white-space: nowrap; }
+  .detail-occ .occ-link { color: #f0b45a; text-decoration: underline dotted; text-underline-offset: 3px; }
+  .detail-occ .occ-link:hover, .detail-occ .occ-link:focus-visible { color: #ffd08a; text-decoration-style: solid; }
   .detail-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; }
   .detail-gallery figure { margin: 0; background: rgba(16, 24, 39, 0.7); border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 4px; overflow: hidden; cursor: zoom-in; transition: border-color 0.15s, transform 0.15s; }
@@ -1099,6 +1101,10 @@
             const opt = (k, v) => (v ? tr(k, esc(v)) : "");
             const cols = d.rows.length ? Object.keys(d.rows[0]).filter(k => k !== "name") : [];
             const cellVal = v => (v == null || v === "" ? `<span class="muted">—</span>` : esc(v));
+            // occurrence numbers link to that fossil's pin on the globe page
+            const occCell = (r, c) => c === "occurrence_no" && r[c] != null && r[c] !== ""
+                ? `<a class="occ-link" href="index.html#fossil=${encodeURIComponent(r[c])}" title="Show fossil #${esc(r[c])} on the globe">${esc(r[c])}</a>`
+                : cellVal(r[c]);
 
             detailEl.innerHTML = `
             <div class="detail-inner">
@@ -1155,7 +1161,7 @@
                 <div class="detail-scroll">
                   <table class="detail-occ">
                     <thead><tr>${cols.map(c => `<th>${esc(c.replace(/_/g, " "))}</th>`).join("")}</tr></thead>
-                    <tbody>${d.rows.map(r => `<tr>${cols.map(c => `<td>${cellVal(r[c])}</td>`).join("")}</tr>`).join("")}</tbody>
+                    <tbody>${d.rows.map(r => `<tr>${cols.map(c => `<td>${occCell(r, c)}</td>`).join("")}</tr>`).join("")}</tbody>
                   </table>
                 </div>
               </section>
