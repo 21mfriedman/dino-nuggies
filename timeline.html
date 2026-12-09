@@ -99,9 +99,17 @@
   .bar .sep { opacity: 0.55; }
   .bar .nm:hover { text-decoration: underline; }
   .bar .nm.sel { text-decoration: underline; font-weight: 800; }
-  .bar.selected { z-index: 3; box-shadow: 0 0 0 2px #fff, 0 0 12px rgba(255,255,255,0.6); }
+  /* selected bar: gold outline with a pulsing gold ring (matches the selected pin on the globe) */
+  .bar.selected { z-index: 3; box-shadow: 0 0 0 2px #f2b134, 0 0 14px rgba(242,177,52,0.7);
+    animation: sel-pulse 1.4s ease-out infinite; }
+  @keyframes sel-pulse {
+    0%   { box-shadow: 0 0 0 2px #f2b134, 0 0 0 2px rgba(242,177,52,0.9), 0 0 14px rgba(242,177,52,0.7); }
+    100% { box-shadow: 0 0 0 2px #f2b134, 0 0 0 12px rgba(242,177,52,0), 0 0 14px rgba(242,177,52,0.7); }
+  }
   .bar.flash { animation: flash 1.2s ease-out 2; }
+  .bar.selected.flash { animation: flash 1.2s ease-out 2, sel-pulse 1.4s ease-out infinite; }
   @keyframes flash { 0%, 100% { filter: none; } 30% { filter: brightness(1.8); } }
+  @media (prefers-reduced-motion: reduce) { .bar.selected, .bar.selected.flash { animation: none; } }
 
   .edge { position: absolute; top: var(--axis-h); bottom: 0; width: var(--edge-w); z-index: 6;
     border: 0; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center;
