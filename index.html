@@ -568,6 +568,109 @@
         .lightbox-prev { left: 24px; top: 50%; transform: translateY(-50%); }
         .lightbox-next { right: 24px; top: 50%; transform: translateY(-50%); }
         .lightbox-close { top: 20px; right: 24px; }
+
+        /* Search bar + filters (top of the globe) */
+        .finder {
+            position: absolute;
+            top: 12px;
+            left: 160px;
+            right: 380px; /* stays clear of the sidebar */
+            z-index: 12;  /* above the sidebar, below the full profile */
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 10px;
+            background: rgba(28, 39, 56, 0.92);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+            font-size: 13px;
+            color: #e8edf5;
+        }
+
+            .finder input,
+            .finder select,
+            .finder button {
+                font: inherit;
+                color: inherit;
+                background: rgba(255, 255, 255, 0.06);
+                border: 1px solid rgba(255, 255, 255, 0.15);
+                border-radius: 6px;
+                padding: 5px 8px;
+            }
+
+            .finder select { max-width: 150px; cursor: pointer; }
+            .finder select option { background: #1c2738; color: #e8edf5; }
+            .finder select.active { border-color: #f2b134; color: #f2b134; }
+
+            .finder input:focus,
+            .finder select:focus,
+            .finder button:focus-visible {
+                outline: 2px solid #6aa9ff;
+                outline-offset: 1px;
+            }
+
+            .finder .search-wrap {
+                position: relative;
+                flex: 1 1 200px;
+                min-width: 170px;
+            }
+
+            .finder input[type="search"] { width: 100%; box-sizing: border-box; }
+
+            .finder .clear-filters { cursor: pointer; }
+            .finder .clear-filters:hover { background: #eb4034; border-color: #eb4034; }
+            .finder .clear-filters[hidden] { display: none; }
+
+            .finder .match-count {
+                font-size: 12px;
+                color: #9aa7ba;
+                white-space: nowrap;
+            }
+
+        .search-results {
+            position: absolute;
+            top: calc(100% + 4px);
+            left: 0;
+            width: max(100%, 300px);
+            max-height: 320px;
+            overflow-y: auto;
+            margin: 0;
+            padding: 4px 0;
+            list-style: none;
+            background: #1c2738;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 8px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+        }
+
+            .search-results[hidden] { display: none; }
+
+            .search-results li {
+                display: flex;
+                align-items: baseline;
+                gap: 8px;
+                padding: 6px 12px;
+                cursor: pointer;
+            }
+
+            .search-results li.on,
+            .search-results li:hover { background: rgba(106, 169, 255, 0.18); }
+
+            .search-results li i {
+                flex: none;
+                width: 9px;
+                height: 9px;
+                border-radius: 50%;
+                align-self: center;
+            }
+
+            .search-results .r-name { font-weight: bold; }
+            .search-results .r-name mark { background: none; color: #f2b134; }
+            .search-results .r-sp { font-weight: normal; font-style: italic; color: #9aa7ba; }
+            .search-results .r-meta { margin-left: auto; font-size: 11px; color: #9aa7ba; white-space: nowrap; }
+            .search-results .r-empty { color: #9aa7ba; cursor: default; }
+            .search-results .r-empty:hover { background: none; }
     </style>
 </head>
 
@@ -807,7 +910,7 @@
             for (const [no, obj] of pinObjs) obj.scale.setScalar(no === state.selectedNo ? PIN.SELECTED_SCALE : 1);
             // pulsing ring under the selected pin (same look as the Story page's guide pin)
             const sel = state.selectedNo == null ? null
-                : (paleoPoints.points[String(state.ma)] ?? []).find(p => p[0] === state.selectedNo);
+                : visiblePoints(state.ma).find(p => p[0] === state.selectedNo);
             globe.ringsData(sel ? [{ lat: sel[2], lng: sel[1] }] : []);
         }
 
@@ -928,6 +1031,7 @@
         async function flyToFossil(no) {
             const frame = frameFor(no);
             if (frame == null) return;
+            if (!matchNo(no)) clearFilters(); // the filters would hide this fossil's pin
             closeDetails();
             stopPlaying();
             if (frame !== state.ma) await setTime(frame);
@@ -1351,7 +1455,7 @@
         async function setTime(ma) {
             const token = ++loadToken;
             state.ma = ma;
-            const pts = paleoPoints.points[String(ma)] ?? [];
+            const pts = visiblePoints(ma); // only the pins that pass the search-bar filters
 
             thumb.style.top = `${((ma - minMa) / (maxMa - minMa)) * 100}%`;
             track.setAttribute("aria-valuenow", ma);
@@ -1431,6 +1535,213 @@
                 playStep();
             }
         });
+
+        // Search bar + filters: the filters (type / diet / class / family / species) decide which pins
+        // the globe shows; the search box finds a dinosaur by name and flies to its nearest fossil.
+
+        // Full species name from jurassic_park.csv, e.g. "Aardonyx celestae" (only some dinosaurs have one)
+        const speciesOf = name => {
+            const sp = jpByDino.get(String(name ?? "").toLowerCase())?.species;
+            return sp ? `${name} ${sp}` : "";
+        };
+        const UNKNOWN = "unknown";
+        const FILTERS = [
+            { key: "group", all: "All types", get: d => groupOf(d.type), label: k => GROUP[k].label },
+            { key: "diet", all: "All diets", get: d => d.diet || UNKNOWN },
+            { key: "class", all: "All classes", get: d => d.class || UNKNOWN },
+            { key: "family", all: "All families", get: d => d.family || UNKNOWN },
+            { key: "species", all: "All species", get: d => speciesOf(d.name) || UNKNOWN },
+        ];
+        const filterSel = Object.fromEntries(FILTERS.map(f => [f.key, ""]));
+        const anyFilter = () => FILTERS.some(f => filterSel[f.key]);
+        const matchesFilters = (d, skip) =>
+            FILTERS.every(f => f === skip || !filterSel[f.key] || f.get(d) === filterSel[f.key]);
+        function matchNo(no) {
+            if (!anyFilter()) return true;
+            const d = dinoByNo.get(no);
+            return !!d && matchesFilters(d);
+        }
+        const visiblePoints = ma => (paleoPoints.points[String(ma)] ?? []).filter(p => matchNo(p[0]));
+
+        // Frames where each fossil has a pin, for jumping to the one nearest in time
+        const framesByNo = new Map();
+        for (const f of frames) {
+            for (const p of paleoPoints.points[String(f)] ?? []) {
+                if (!framesByNo.has(p[0])) framesByNo.set(p[0], []);
+                framesByNo.get(p[0]).push(f);
+            }
+        }
+
+        const finder = document.createElement("div");
+        finder.className = "finder";
+        finder.innerHTML = `
+              <div class="search-wrap">
+                <input type="search" placeholder="Search dinosaurs…" autocomplete="off" spellcheck="false"
+                  aria-label="Search dinosaurs by name" role="combobox" aria-expanded="false"
+                  aria-controls="searchResults" aria-autocomplete="list">
+                <ul class="search-results" id="searchResults" role="listbox" hidden></ul>
+              </div>
+              ${FILTERS.map(f => `<select data-key="${f.key}" aria-label="Filter by ${f.key === "group" ? "type" : f.key}"></select>`).join("")}
+              <button type="button" class="clear-filters" hidden>Clear</button>
+              <span class="match-count" aria-live="polite"></span>`;
+        app.appendChild(finder);
+
+        const searchInput = finder.querySelector("input");
+        const resultsList = finder.querySelector(".search-results");
+        const clearBtn = finder.querySelector(".clear-filters");
+        const matchCount = finder.querySelector(".match-count");
+        const selects = Object.fromEntries([...finder.querySelectorAll("select")].map(s => [s.dataset.key, s]));
+        const totalNames = speciesByName.size;
+
+        // Rebuild each dropdown with how many dinosaurs each option would leave, given the other filters
+        function renderFilterOptions() {
+            for (const f of FILTERS) {
+                const names = new Map(); // value -> Set of dinosaur names
+                for (const d of dinoData) {
+                    if (!d.name || !matchesFilters(d, f)) continue;
+                    const v = f.get(d);
+                    if (!names.has(v)) names.set(v, new Set());
+                    names.get(v).add(d.name);
+                }
+                let values = [...names.keys()];
+                if (filterSel[f.key] && !names.has(filterSel[f.key])) values.push(filterSel[f.key]);
+                values = f.key === "group"
+                    ? GROUPS.map(g => g.key).filter(k => values.includes(k))
+                    : values.sort((a, b) => (a === UNKNOWN) - (b === UNKNOWN) || a.localeCompare(b));
+                const label = v => (f.label ? f.label(v) : v === UNKNOWN ? "Unknown" : v);
+                selects[f.key].innerHTML = `<option value="">${f.all}</option>` + values
+                    .map(v => `<option value="${esc(v)}"${v === filterSel[f.key] ? " selected" : ""}>${esc(label(v))} (${names.get(v)?.size ?? 0})</option>`)
+                    .join("");
+                selects[f.key].classList.toggle("active", !!filterSel[f.key]);
+            }
+            const shown = [...speciesByName.keys()].filter(n => speciesByName.get(n).rows.some(d => matchesFilters(d))).length;
+            clearBtn.hidden = !anyFilter();
+            matchCount.textContent = anyFilter() ? `${shown} of ${totalNames} dinosaurs` : "";
+        }
+
+        function applyFilters() {
+            renderFilterOptions();
+            setTime(state.ma); // redraws the pins and the fossil count for the current time
+            if (document.activeElement === searchInput) renderResults();
+        }
+
+        for (const f of FILTERS) {
+            selects[f.key].addEventListener("change", e => {
+                filterSel[f.key] = e.target.value;
+                applyFilters();
+            });
+        }
+        clearBtn.addEventListener("click", () => clearFilters());
+        function clearFilters() {
+            for (const f of FILTERS) filterSel[f.key] = "";
+            applyFilters();
+        }
+
+        // Search results: dinosaurs (one per name) that match the query and the active filters
+        let results = [];
+        let activeIdx = -1;
+
+        function findMatches(query) {
+            const q = query.trim().toLowerCase();
+            const out = [];
+            for (const [name, sp] of speciesByName) {
+                if (anyFilter() && !sp.rows.some(d => matchesFilters(d))) continue;
+                const n = name.toLowerCase();
+                const species = speciesOf(name).toLowerCase();
+                const at = q ? n.indexOf(q) : 0;
+                if (q && at < 0 && !species.includes(q)) continue;
+                // starts-with first, then contains, then species-only matches
+                out.push({ name, sp, rank: at === 0 ? 0 : at > 0 ? 1 : 2 });
+            }
+            return out.sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name)).slice(0, 60);
+        }
+
+        function highlight(name, query) {
+            const q = query.trim();
+            const at = q ? name.toLowerCase().indexOf(q.toLowerCase()) : -1;
+            if (at < 0) return esc(name);
+            return esc(name.slice(0, at)) + `<mark>${esc(name.slice(at, at + q.length))}</mark>` + esc(name.slice(at + q.length));
+        }
+
+        function renderResults() {
+            const query = searchInput.value;
+            if (!query.trim() && !anyFilter()) return hideResults();
+            results = findMatches(query);
+            activeIdx = results.length ? 0 : -1;
+            resultsList.innerHTML = results.length
+                ? results.map((r, i) => {
+                    const d = r.sp.rows[0];
+                    const g = GROUP[groupOf(d.type)];
+                    const species = speciesOf(r.name);
+                    const meta = [d.diet, `${r.sp.n} fossil${r.sp.n === 1 ? "" : "s"}`].filter(Boolean).join(" · ");
+                    return `<li role="option" id="sr-${i}" data-i="${i}"${i === activeIdx ? ` class="on" aria-selected="true"` : ""}>
+                              <i style="background:${g.color}" title="${esc(g.label)}"></i>
+                              <span class="r-name">${highlight(r.name, query)}${species ? ` <span class="r-sp">${esc(species.slice(r.name.length + 1))}</span>` : ""}</span>
+                              <span class="r-meta">${esc(meta)}</span>
+                            </li>`;
+                }).join("")
+                : `<li class="r-empty">No dinosaurs match${anyFilter() ? " these filters" : ""}</li>`;
+            resultsList.hidden = false;
+            searchInput.setAttribute("aria-expanded", "true");
+            searchInput.setAttribute("aria-activedescendant", activeIdx >= 0 ? `sr-${activeIdx}` : "");
+        }
+
+        function hideResults() {
+            resultsList.hidden = true;
+            searchInput.setAttribute("aria-expanded", "false");
+            searchInput.removeAttribute("aria-activedescendant");
+        }
+
+        function moveActive(delta) {
+            if (!results.length) return;
+            activeIdx = (activeIdx + delta + results.length) % results.length;
+            resultsList.querySelectorAll("li").forEach((li, i) => {
+                li.classList.toggle("on", i === activeIdx);
+                if (i === activeIdx) li.setAttribute("aria-selected", "true"); else li.removeAttribute("aria-selected");
+            });
+            resultsList.querySelector(`#sr-${activeIdx}`)?.scrollIntoView({ block: "nearest" });
+            searchInput.setAttribute("aria-activedescendant", `sr-${activeIdx}`);
+        }
+
+        // Go to the chosen dinosaur: its fossil (matching the filters) with a pin nearest the current time,
+        // or straight to its full profile if none of its fossils are on the globe
+        function pickResult(r) {
+            if (!r) return;
+            hideResults();
+            searchInput.value = r.name;
+            searchInput.blur();
+            const rows = r.sp.rows.filter(d => !anyFilter() || matchesFilters(d));
+            let best = null, bestDist = Infinity;
+            for (const d of rows) {
+                for (const f of framesByNo.get(d.occurrence_no) ?? []) {
+                    const dist = Math.abs(f - state.ma);
+                    if (dist < bestDist) { best = d.occurrence_no; bestDist = dist; }
+                }
+            }
+            if (best != null) flyToFossil(best);
+            else showDetails(rows[0] ?? r.sp.rows[0], null);
+        }
+
+        searchInput.addEventListener("input", renderResults);
+        searchInput.addEventListener("focus", renderResults);
+        searchInput.addEventListener("keydown", e => {
+            if (e.key === "ArrowDown") moveActive(1);
+            else if (e.key === "ArrowUp") moveActive(-1);
+            else if (e.key === "Enter") pickResult(results[activeIdx]);
+            else if (e.key === "Escape") { hideResults(); if (!searchInput.value) searchInput.blur(); }
+            else return;
+            e.preventDefault();
+        });
+        resultsList.addEventListener("mousedown", e => e.preventDefault()); // keep focus in the input
+        resultsList.addEventListener("click", e => {
+            const li = e.target.closest("li[data-i]");
+            if (li) pickResult(results[Number(li.dataset.i)]);
+        });
+        document.addEventListener("pointerdown", e => {
+            if (!finder.contains(e.target)) hideResults();
+        });
+
+        renderFilterOptions();
 
         setTime(START_MA);
 
