@@ -945,6 +945,7 @@
                 pinObjs.set(no, pin);
             })
             .customLayerLabel(pinLabel)
+            .onCustomLayerHover(obj => { globe.controls().autoRotate = !obj; })
             .ringColor(() => t => `rgba(242, 177, 52, ${1 - t})`)
             .ringMaxRadius(5)
             .ringPropagationSpeed(3)
