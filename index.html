@@ -573,8 +573,10 @@
         .finder {
             position: absolute;
             top: 12px;
-            left: 160px;
-            right: 380px; /* stays clear of the sidebar */
+            right: 20px;
+            max-width: calc(100% - 180px); /* stays clear of the time slider */
+            box-sizing: border-box;
+            justify-content: flex-end;
             z-index: 12;  /* above the sidebar, below the full profile */
             display: flex;
             flex-wrap: wrap;
@@ -627,6 +629,12 @@
                 color: #9aa7ba;
                 white-space: nowrap;
             }
+
+        /* while the sidebar is open, the bar sits to the left of it */
+        #app.sidebar-open .finder {
+            right: 380px;
+            max-width: calc(100% - 540px);
+        }
 
         .search-results {
             position: absolute;
@@ -965,6 +973,11 @@
         sidebar.className = "sidebar";
         sidebar.style.display = "none";
         app.appendChild(sidebar);
+        // Shows/hides the sidebar; the #app class lets the search bar move out of its way
+        function setSidebarOpen(open) {
+            sidebar.style.display = open ? "block" : "none";
+            app.classList.toggle("sidebar-open", open);
+        }
 
         // Sam: Full-page detailed view
 
@@ -1087,7 +1100,7 @@
 
         async function showDetails(dinosaur, point) {
             globe.controls().autoRotate = false;
-            sidebar.style.display = "none";
+            setSidebarOpen(false);
             state.selectedNo = null; // LJ slight modification to stop time slider from reopening sidebar behind the page
             refreshPinSelection();
             detailView.style.display = "block";
@@ -1372,10 +1385,10 @@
                 ${j?.taxonomy ? `<div class="taxo">${esc(j.taxonomy.split(" ").join(" › "))}</div>` : ""}
               `;
 
-            sidebar.style.display = "block";
+            setSidebarOpen(true);
 
             sidebar.querySelector(".close").onclick = () => {
-                sidebar.style.display = "none";
+                setSidebarOpen(false);
                 state.selectedNo = null;
                 refreshPinSelection();
             };
