@@ -62,8 +62,16 @@
         .globe-shift {
             position: absolute;
             inset: 0;
-            transition: transform 1.4s cubic-bezier(0.4, 0, 0.2, 1);
+            transition: transform 1.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.8s ease;
         }
+
+            /* when the globe changes place on screen it fades out, jumps, and fades back in */
+            .globe-shift.out {
+                opacity: 0;
+                transition: opacity 0.45s ease;
+            }
+
+            .globe-shift.jump { transition: none !important; }
 
         .stage[data-side="left"] .globe-shift { transform: translateX(15vw); }
         .stage[data-side="right"] .globe-shift { transform: translateX(-15vw); }
@@ -706,6 +714,7 @@
     <div id="header-placeholder"></div>
 
     <audio id="storyMusic" src="theme.mp3" loop preload="auto"></audio>
+    <audio id="sadViolin" src="Sad%20violin.mp3" preload="auto"></audio>
     <button class="music-toggle" id="musicToggle" type="button" aria-pressed="false" title="Toggle music">
         <span id="musicIcon">♪</span> <span id="musicLabel">Play music</span>
     </button>
@@ -1455,6 +1464,9 @@
                 flash.style.setProperty("--fy", `${y}px`);
             }
 
+            // the moment of impact (on the way down): the sad violin
+            if (lastP < 0.42 && p >= 0.42 && activeKey === "impact") window.storySound?.hit();
+
             // shake once, on the way down
             if (lastP < 0.42 && p >= 0.42 && !reduceMotion) {
                 globeFx.classList.remove("shake");
@@ -1513,14 +1525,51 @@
         const FLIGHT_MS = reduceMotion ? 0 : 1900;
         let activeKey = null, globeKey = null;
 
+        // If the globe only turns, it flies there smoothly. If it changes place on screen (the text moved
+        // to the other side), the whole globe fades out, the next shot is set up, and it fades back in.
+        const shift = stage.querySelector(".globe-shift");
+        const FADE_OUT_MS = 450;
+        const isNarrow = () => window.matchMedia("(max-width: 760px)").matches; // phones: the globe never moves sideways
+        let shownSide = null, globeToken = 0;
+
+        function jumpSide(side) {
+            shift.classList.add("jump");
+            stage.dataset.side = side;
+            shownSide = side;
+            void shift.offsetWidth; // apply the new position with no animation
+            shift.classList.remove("jump");
+        }
+
         function applyGlobe(key, instant = false) {
             if (globeKey === key) return;
             globeKey = key;
             const s = SCENES[key];
-            const frame = Math.max(70, s.ma);
-
-            stage.dataset.side = s.side ?? "";
+            const side = s.side ?? "";
+            const token = ++globeToken;
             setRibbon(s.shownMa ?? s.ma);
+
+            const moves = !instant && shownSide !== null && side !== shownSide && !isNarrow();
+            if (!moves) {
+                if (instant) jumpSide(side);
+                else { stage.dataset.side = side; shownSide = side; }
+                buildShot(key, s, instant);
+                shift.classList.remove("out");
+                return;
+            }
+            shift.classList.add("out");
+            setTimeout(() => {
+                if (token !== globeToken) return; // the reader already moved on
+                jumpSide(side);
+                buildShot(key, s, true);
+                // give the globe two frames to draw the new shot, then fade it in
+                requestAnimationFrame(() => requestAnimationFrame(() => {
+                    if (token === globeToken) shift.classList.remove("out");
+                }));
+            }, reduceMotion ? 0 : FADE_OUT_MS);
+        }
+
+        function buildShot(key, s, instant) {
+            const frame = Math.max(70, s.ma);
             showMap(frame, instant);
             showPins(frame);
 
@@ -1537,9 +1586,15 @@
             applyImpact(s.impact ? impactProgress() : 0);
         }
 
+        const ORDER = Object.keys(SCENES);
         function setScene(key) {
             if (key === activeKey) return;
+            const prev = activeKey;
             activeKey = key;
+            // music fades out as the asteroid chapter begins (and comes back if you scroll up before the hit)
+            if (key === "impact") window.storySound?.enterImpact();
+            else if (prev === "impact" && ORDER.indexOf(key) < ORDER.indexOf("impact")) window.storySound?.leaveImpact();
+            else if (prev === "impact" && key === "end") window.storySound?.hit(); // scrolled past too fast to catch the moment
             const s = SCENES[key];
             if (!s) return;
             if (s.cover) { if (s.preset) applyGlobe(s.preset, true); }
@@ -1585,41 +1640,110 @@
     </script>
 
     <script>
-        // Background music: browsers block audible autoplay, so start on the first click/keypress.
+        // Sound for the story.
+        //  - The theme (theme.mp3) plays from the first click or keypress (browsers block audible autoplay).
+        //  - It fades out when the asteroid chapter begins.
+        //  - At the moment of impact "Sad violin.mp3" plays once.
+        //  - After that the page stays quiet unless the reader presses the music button, which starts the theme.
+        // The story script calls window.storySound.enterImpact(), .leaveImpact() and .hit().
         (() => {
-            const music = document.getElementById("storyMusic");
+            const theme = document.getElementById("storyMusic");
+            const violin = document.getElementById("sadViolin");
             const toggle = document.getElementById("musicToggle");
             const label = document.getElementById("musicLabel");
             const icon = document.getElementById("musicIcon");
-            let userPaused = false;
-            music.volume = 0.4;
+            const THEME_VOL = 0.4, VIOLIN_VOL = 0.6;
+            theme.volume = THEME_VOL;
+            violin.volume = VIOLIN_VOL;
+
+            let userPaused = false;     // the reader turned the music off
+            let phase = "story";        // "story" → "approach" (asteroid on its way) → "after" (it hit)
+            let themeWasOn = false;     // was the theme playing when the asteroid chapter began?
 
             const render = () => {
-                const playing = !music.paused;
-                toggle.setAttribute("aria-pressed", String(playing));
-                label.textContent = playing ? "Pause music" : "Play music";
-                icon.textContent = playing ? "❚❚" : "♪";
+                const on = !theme.paused;
+                toggle.setAttribute("aria-pressed", String(on));
+                label.textContent = on ? "Pause music" : "Play music";
+                icon.textContent = on ? "❚❚" : "♪";
+            };
+            const playTheme = () => theme.play().catch(() => {}).finally(render);
+
+            // volume fades (one at a time per track)
+            const fades = new Map();
+            function fadeTo(audio, target, ms, done) {
+                cancelAnimationFrame(fades.get(audio));
+                const from = audio.volume, t0 = performance.now();
+                const step = now => {
+                    const k = Math.min(1, Math.max(0, (now - t0) / ms));
+                    audio.volume = Math.min(1, Math.max(0, from + (target - from) * k));
+                    if (k < 1) fades.set(audio, requestAnimationFrame(step));
+                    else { fades.delete(audio); done?.(); }
+                };
+                fades.set(audio, requestAnimationFrame(step));
+            }
+            const stopFade = audio => { cancelAnimationFrame(fades.get(audio)); fades.delete(audio); };
+
+            window.storySound = {
+                enterImpact() {
+                    if (phase !== "story") return;
+                    phase = "approach";
+                    themeWasOn = !theme.paused;
+                    if (themeWasOn) fadeTo(theme, 0, 2500, () => { theme.pause(); theme.volume = THEME_VOL; render(); });
+                },
+                leaveImpact() { // scrolled back up before the asteroid hit
+                    if (phase !== "approach") return;
+                    phase = "story";
+                    if (themeWasOn && !userPaused) {
+                        if (theme.paused) theme.volume = 0;
+                        playTheme();
+                        fadeTo(theme, THEME_VOL, 1500);
+                    }
+                },
+                hit() {
+                    if (phase === "after") return; // the violin plays once per visit
+                    phase = "after";
+                    stopFade(theme);
+                    theme.pause();
+                    theme.volume = THEME_VOL;
+                    render();
+                    if (!userPaused) {
+                        violin.currentTime = 0;
+                        violin.volume = VIOLIN_VOL;
+                        violin.play().catch(() => {});
+                    }
+                },
             };
 
-            const play = () => music.play().catch(() => {}).finally(render);
-
-            toggle.addEventListener("click", (e) => {
+            toggle.addEventListener("click", e => {
                 e.stopPropagation();
-                if (music.paused) { userPaused = false; play(); }
-                else { userPaused = true; music.pause(); render(); }
+                if (!theme.paused) { userPaused = true; stopFade(theme); theme.pause(); theme.volume = THEME_VOL; render(); return; }
+                userPaused = false;
+                violin.pause(); // the button always means the theme
+                stopFade(theme);
+                theme.volume = THEME_VOL;
+                playTheme();
             });
 
-            const startOnce = (e) => {
-                if (e.target.closest && e.target.closest("#musicToggle")) return;
-                if (!userPaused && music.paused) play();
+            // first click/keypress: start the theme (only before the impact), and unlock the violin
+            // so it's allowed to play later (some browsers need this)
+            const startOnce = e => {
                 window.removeEventListener("pointerdown", startOnce);
                 window.removeEventListener("keydown", startOnce);
+                if (phase !== "after") {
+                    violin.muted = true;
+                    violin.play().then(() => { if (phase !== "after") { violin.pause(); violin.currentTime = 0; } })
+                        .catch(() => {}).finally(() => { violin.muted = false; });
+                }
+                if (e.target.closest && e.target.closest("#musicToggle")) return;
+                if (phase === "story" && !userPaused && theme.paused) playTheme();
             };
             window.addEventListener("pointerdown", startOnce);
             window.addEventListener("keydown", startOnce);
 
-            play();
-            music.addEventListener("error", () => { toggle.hidden = true; });
+            playTheme(); // works if the browser allows it; otherwise waits for a click
+            theme.addEventListener("play", render);
+            theme.addEventListener("pause", render);
+            theme.addEventListener("error", () => { toggle.hidden = true; });
         })();
     </script>
 </body>
