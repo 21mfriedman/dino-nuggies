@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>The Ground Moved Under Them · Dinosaur Fossil Globe</title>
+    <title>Dinosaur Story</title>
 
     <style>
         :root {
@@ -741,12 +741,14 @@
         <!-- Opening -->
         <section class="cover intro" data-scene="intro">
             <div>
-                <h1>The ground moved <em>under</em> them</h1>
-                <p class="dek">A fossil's coordinates tell you where the bones ended up. They don't tell you where
-                    the animal actually lived, because the continents haven't stopped moving since.
-                    We took <span data-stat="totalOcc">…</span> dinosaur fossil records and moved each one back to
-                    where that patch of ground was at the time.</p>
-                <div class="cue">Scroll down <span>↓</span></div>
+                <h1>All about <em>dinosaurs</em></h1>
+                <p class="dek">What do we really know about dinosaurs? 
+                    A fossil's location tells you where their bones ended up millions of years later.
+                    But our continents have always been moving. 
+                    So where were the dinosaurs when they were still alive?</p>
+                <p> We took data from <span data-stat="totalOcc">…</span> dinosaur fossils 
+                    and reconstructed what the Earth looked like during their time.</p>
+                <div class="cue">Scroll <span>↓</span></div>
             </div>
             <!-- line drawing of a globe with pins -->
             <svg viewBox="0 0 400 400" role="img" aria-label="Drawing of a globe with map pins">
@@ -755,7 +757,6 @@
                     <ellipse cx="200" cy="200" rx="60" ry="170" />
                     <ellipse cx="200" cy="200" rx="120" ry="170" />
                     <line x1="200" y1="30" x2="200" y2="370" />
-                    <ellipse cx="200" cy="200" rx="170" ry="55" />
                     <path d="M45 130 Q200 105 355 130" />
                     <path d="M45 270 Q200 295 355 270" />
                     <line x1="30" y1="200" x2="370" y2="200" />
@@ -771,27 +772,25 @@
                 <div><b data-stat="nameCount">…</b><span>different dinosaurs</span></div>
                 <div><b>180</b><span>million years</span></div>
             </div>
-            <p>Every record becomes a pin on a globe. The color of the head tells you what kind of dinosaur it was:</p>
+            <p>Each fossil has a pin on a globe. The pin's color indicates the kind of dinosaur it was:</p>
             <div class="legend" id="legend"></div>
-            <p>As the continents drift, the pins drift with them. A bone dug up in Wyoming shows up wherever Wyoming
-                happened to be at the time.</p>
+            <p>As the continents drift over millenia, the pins will move with them.</p>
         </section>
 
         <!-- TRIASSIC -->
         <section class="step" data-scene="pangaea" data-side="right">
             <div class="text">
                 <span class="date">250<small>million years ago</small></span>
-                <p>Nearly all the land on Earth is jammed together into one supercontinent, Pangaea. You could walk
-                    from what's now Antarctica to what's now Alaska without crossing any water.</p>
+                <p>Almost all the land on Earth is concentrated on a single supercontinent, Pangaea. On Pangea, you could travel on foot
+                    from what we now know as Antarctica, to what we now call Alaska.</p>
                 <p data-stat="pangaeaPins">…</p>
             </div>
         </section>
 
         <section class="step" data-scene="triassic" data-side="left">
             <div class="text">
-                <h2>Room to roam</h2>
-                <p>Thirty million years later, dinosaurs are turning up all over Pangaea. With no ocean in the way,
-                    there was nothing to stop them spreading.</p>
+                <p>Thirty million years later, dinosaurs are living all over Pangaea. With no oceans blocking access to new land, 
+                    and with no polar ice caps changing temperatures, all kinds of dinosaurs spread in every direction.</p>
                 <p><span class="inline-num" data-stat="triOcc">…</span> of our records come from the Triassic, from
                     <span data-stat="triNames">…</span> different dinosaurs. <span data-stat="coeloLine"></span></p>
             </div>
@@ -800,30 +799,28 @@
         <!-- JURASSIC -->
         <section class="step" data-scene="rift" data-side="right">
             <div class="text">
-                <p>Around 200 million years ago, Pangaea starts to come apart. A crack opens between North America
-                    and Africa, and the sea that floods into it will eventually become the Atlantic.</p>
-                <p>Keep an eye on the coastlines from here on. They keep drifting for the rest of the story,
-                    and they still are.</p>
+                <p>At the beginning of the Jurassic Period, Pangaea starts to come apart. A crack opens between North America
+                    and Africa. The resulting river will eventually become the Atlantic Ocean.</p>
+                <p>The coastlines will continue to split and change throughout the period.</p>
             </div>
         </section>
 
         <section class="step" data-scene="jurassic" data-side="left">
             <div class="text">
-                <h2>The Morrison</h2>
-                <p>By 150 million years ago there are two big continents: Laurasia in the north and Gondwana in the
+                <h2>The Morrison Formation</h2>
+                <p>By 150 million years ago, there are two big continents: Laurasia in the north, and Gondwana in the
                     south.</p>
-                <p>That crowd of pins is the Morrison Formation, a band of rock running through Wyoming, Colorado and
-                    Utah that people have been digging in since the 1870s. <i>Diplodocus</i>, <i>Allosaurus</i> and
-                    <i>Stegosaurus</i> all came out of it.</p>
+                <p>This crowd of pins is the Morrison Formation, which runs through modern Wyoming, Colorado and
+                    Utah. People have been digging for fossils here since the 1870s.</p>
             </div>
         </section>
 
         <!-- CRETACEOUS -->
         <section class="step" data-scene="cretaceous" data-side="bottom">
             <div class="text">
-                <p>100 million years ago. South America has split off from Africa, India is heading north on its own,
-                    and the map is starting to look familiar.</p>
-                <p>This is the best-covered stretch of the whole story: <span class="inline-num"
+                <p>100 million years ago. South America has split off from Africa, India is heading north,
+                    and our map is starting to look familiar.</p>
+                <p>We have a great number of fossil records from this time: <span class="inline-num"
                         data-stat="creOcc">…</span> Cretaceous records, from <span data-stat="creNames">…</span>
                     different dinosaurs.</p>
             </div>
@@ -831,7 +828,7 @@
 
         <section class="step" data-scene="trex" data-side="left">
             <div class="text">
-                <h2>So where did <i>T. rex</i> stand?</h2>
+                <h2>The <i>T. rex</i></h2>
                 <p>This last map shows 70 million years ago, give or take <span data-stat="halfBin">…</span> million.
                     It's the world of <i>Tyrannosaurus</i>, <i>Triceratops</i> and the duck-billed hadrosaurs.</p>
                 <p data-stat="trexLine">…</p>
@@ -841,7 +838,7 @@
         <!-- HOW BIG -->
         <section class="cover alt sizes" data-scene="sizes">
             <div class="col">
-                <h2>How big were they?</h2>
+                <h2>How big were the dinosaurs?</h2>
                 <p data-stat="sizeLine">…</p>
             </div>
             <div class="strip">
@@ -850,37 +847,28 @@
             </div>
             <div class="col">
                 <p>The giants get the attention, but they were unusual. Most of the 292 species in the chart below
-                    were somewhere between 1 and 9 metres long. Big meat-eaters like <i>T. rex</i> topped out around
-                    12 metres. Everything longer than that is a sauropod, one of the long-necked plant-eaters
-                    in green.</p>
+                    were somewhere between 1 and 9 meters long. Big meat-eaters like <i>T. rex</i> topped out around
+                    12 meters. Everything longer than that is a sauropod, one of the long-necked plant-eaters.</p>
             </div>
             <figure>
                 <img src="dino_length_histogram_visualization.png"
                      alt="Histogram of body length for 292 dinosaur species, stacked by 11 body shapes" loading="lazy">
                 <figcaption>Body length of 292 dinosaur species, colored by body shape.</figcaption>
             </figure>
-            <div class="col">
-                <p>And here are all eleven body shapes next to a 1.8 m person.</p>
-            </div>
-            <figure>
-                <img src="Dinosize with human.png" alt="Dinosaur body types drawn to scale next to a 1.8 m human" loading="lazy">
-                <figcaption>Body types to scale with a 1.8 m human.</figcaption>
-            </figure>
         </section>
 
         <!-- SAMPLING BIAS -->
         <section class="cover bias" data-scene="bias">
             <div>
-                <h2>A map with holes in it</h2>
-                <p>Before the last stop, a warning about this map. For a dinosaur to become a pin, it had to be buried
-                    in the right kind of mud or sand, the rock had to survive for tens of millions of years, that rock
-                    has to be at the surface today, and somebody had to go and look.</p>
+                <h2>The Unknown Dinosaurs</h2>
+                <p>For a dinosaur to become a pin, it had to be preserved in the right kind of mud or sand, 
+                    the rock had to survive for tens of millions of years, that rock
+                    has to be close to the Earth's surface today, and humans had to find it.</p>
                 <p data-stat="biasLine">…</p>
-                <p>So an empty stretch of globe means nobody has found anything there yet. It doesn't mean
-                    nothing lived there.</p>
+                <p>So an empty stretch of globe doesn't mean nothing lived there; it just means we haven't found anything there yet.</p>
             </div>
             <div>
-                <div class="bars-title">Records per region, top 10</div>
+                <div class="bars-title">Top 10 Regions with the Highest Number of Fossils Found</div>
                 <div class="bars" id="regionBars"></div>
                 <div class="cap" data-stat="antLine"></div>
             </div>
@@ -891,20 +879,19 @@
             <div class="beats">
                 <div class="beat" data-from="0" data-to="0.15">
                     <span class="date">66<small>million years ago</small></span>
-                    <p>Back to the end of the Cretaceous, near what's now the Yucatán Peninsula in Mexico.</p>
+                    <p>At the end of the Cretaceous. We are near what we now call the Yucatán Peninsula in Mexico.</p>
                 </div>
                 <div class="beat" data-from="0.17" data-to="0.39">
-                    <p class="big">A rock about 10 kilometres across is on its way in.</p>
+                    <p class="big">A rock about 10 kilometers across is on its way in.</p>
                 </div>
                 <div class="beat" data-from="0.47" data-to="0.72">
                     <p class="big">It hits.</p>
-                    <p>The crater it leaves, Chicxulub, is about 180 kilometres wide. Dust and soot from the impact,
-                        and from the fires that follow, block out the sun for months, maybe years.</p>
+                    <p>The crater it leaves, Chicxulub, is about 180 kilometers wide. Dust and soot from the impact,
+                        and from the fires that follow, block out the sun for years.</p>
                 </div>
                 <div class="beat" data-from="0.78" data-to="1.01">
-                    <p class="big">About three quarters of all species die out, including every dinosaur except
-                        the birds.</p>
-                    <p>Birds are dinosaurs, so in a sense they never left.</p>
+                    <p class="big">About three quarters of all plants and animals go extinct, including all land-dwelling dinosaurs.</p>
+                    <p>The only remaining descendants of the few dinosaurs that survived have continued to evolve. Today, we know them as birds.</p>
                 </div>
             </div>
             <!-- resting spots for snapping, placed by script -->
@@ -917,8 +904,8 @@
 
         <!-- ENDING -->
         <section class="cover finale" data-scene="end">
-            <h2>Where to next?</h2>
-            <p>Everything you just scrolled past comes from the same data, and you can dig into all of it.</p>
+            <h2>Continue exploring</h2>
+            <p>We have created multiple visualizations for you to explore the data yourself.</p>
             <nav class="choices" aria-label="Explore the data">
                 <a class="choice" href="index.html">
                     <svg viewBox="0 0 64 64" aria-hidden="true">
@@ -930,10 +917,9 @@
                         <line x1="24" y1="38" x2="18" y2="27" stroke="#d5dbe4" stroke-width="1.5" />
                         <circle cx="17" cy="26" r="5" fill="#5cc48a" />
                     </svg>
-                    <h3>The globe</h3>
-                    <p>Spin it yourself, scrub through 180 million years and click any pin to read about that
-                        dinosaur.</p>
-                    <span class="go">Open the globe →</span>
+                    <h3>The Earth</h3>
+                    <p>Spin the globe, look through 180 million years, and click the pins to read about each dinosaur.</p>
+                    <span class="go">See the Earth →</span>
                 </a>
                 <a class="choice" href="timeline.html">
                     <svg viewBox="0 0 64 64" aria-hidden="true">
@@ -944,9 +930,8 @@
                         <line x1="2" y1="58" x2="62" y2="58" stroke="#9fb3c8" stroke-width="1.5" />
                     </svg>
                     <h3>The timeline</h3>
-                    <p>Every dinosaur in the data as a bar showing when it lived, so you can see who overlapped with
-                        whom.</p>
-                    <span class="go">Open the timeline →</span>
+                    <p>Every dino has a bar indicating how long that species was alive, allowing you to see who lived with whom.</p>
+                    <span class="go">See the timeline →</span>
                 </a>
                 <a class="choice" href="visualizations.html">
                     <svg viewBox="0 0 64 64" aria-hidden="true">
@@ -956,13 +941,11 @@
                         <rect x="47" y="42" width="9" height="14" fill="#f4b23e" />
                         <line x1="4" y1="58" x2="60" y2="58" stroke="#9fb3c8" stroke-width="1.5" />
                     </svg>
-                    <h3>More charts</h3>
-                    <p>The rest of our visualizations, built from the same fossil records.</p>
-                    <span class="go">See the charts →</span>
+                    <h3>More graphs</h3>
+                    <p>See the rest of our visualizations, and learn from data that compares dinosaurs directly.</p>
+                    <span class="go">See the graphs →</span>
                 </a>
             </nav>
-            <p class="credit">Fossil records: dinosaurs.csv. Continent positions: paleogeographic reconstructions,
-                one map every 10 million years.</p>
         </section>
     </main>
 
@@ -1136,7 +1119,7 @@
             trexLine: trexRow
                 ? `Our <i>T. rex</i> fossil site${trexRow.region ? ` in ${trexRow.region}` : ""} is at about ${deg(trexRow.lat)} today. When the animal was alive, that same ground sat at about ${deg(trexPin[2])}${Math.abs(trexPin[2]) > Math.abs(trexRow.lat) + 1 ? ", farther from the equator than it is now" : Math.abs(trexPin[2]) < Math.abs(trexRow.lat) - 1 ? ", closer to the equator than it is now" : ""}.`
                 : "Its fossils come from western North America, which sat in a noticeably different spot back then.",
-            sizeLine: `The longest dinosaur in our data is ${joinNames(ital(namesWithLen(maxLen)))}, at ${maxLen} metres. The shortest is ${joinNames(ital(namesWithLen(minLen)))}, at ${minLen} metre${minLen === 1 ? "" : "s"}. Here they are to scale${lengthOf.get("Tyrannosaurus") ? ", with <i>T. rex</i> and a person lying down for comparison" : ", with a person lying down for comparison"}.`,
+            sizeLine: `The longest dinosaurs in our data are ${joinNames(ital(namesWithLen(maxLen)))}, at ${maxLen} metres. The shortest is ${joinNames(ital(namesWithLen(minLen)))}, at ${minLen} metre${minLen === 1 ? "" : "s"}. This bar graph shows their length from tip to tail${lengthOf.get("Tyrannosaurus") ? ", with <i>T. rex</i> and the average person's height for comparison" : ", and the average person's height for comparison"}.`,
             biasLine: `That last step matters more than you'd think. <span class="inline-num">${Math.round((naN / dinoData.length) * 100)}%</span> of our records come from North America. `
                 + `${topRegion} alone has ${nf(topRegionN)} records${topRegionN > southN ? `, more than the whole southern hemisphere put together (${nf(southN)})` : ""}.`,
             antLine: `Antarctica: ${nf(antN)} record${antN === 1 ? "" : "s"}.`,
