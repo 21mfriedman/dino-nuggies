@@ -1,6 +1,7 @@
 
 <style>
     .tabs {
+        position: relative;
         display: flex;
         justify-content: center;
         gap: 8px;
@@ -28,6 +29,31 @@
             color: white;
             border-bottom-color: #f2b134;
         }
+
+    /* Slot for page-specific tools (index.html puts its dinosaur search here); empty on other pages */
+    .header-search {
+        position: absolute;
+        right: 16px;
+        top: 50%;
+        transform: translateY(-50%);
+        margin-top: 7px; /* matches the nav's top padding so it lines up with the tabs */
+        z-index: 30;     /* dropdowns open over the page below */
+    }
+
+    @media (max-width: 1150px) {
+        .tabs { flex-wrap: wrap; }
+        .header-search {
+            position: relative;
+            right: auto;
+            top: auto;
+            transform: none;
+            margin: 6px 0 10px;
+            flex-basis: 100%;
+            display: flex;
+            justify-content: center;
+        }
+        .header-search:empty { display: none; }
+    }
 </style>
 
 <nav class="tabs">
@@ -35,4 +61,5 @@
     <a href="index.html" class="tab-btn">Explore the Globe</a>
     <a href="timeline.html" class="tab-btn">Timeline</a>
     <a href="visualizations.html" class="tab-btn">Data Visualization</a>
+    <div id="header-search" class="header-search"></div>
 </nav>

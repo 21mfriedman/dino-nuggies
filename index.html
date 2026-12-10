@@ -569,23 +569,12 @@
         .lightbox-next { right: 24px; top: 50%; transform: translateY(-50%); }
         .lightbox-close { top: 20px; right: 24px; }
 
-        /* Search bar + filters (top of the globe) */
+        /* Search bar + filters (placed in the header's #header-search slot) */
         .finder {
-            position: absolute;
-            top: 12px;
-            right: 20px;
-            max-width: calc(100% - 180px); /* stays clear of the time slider */
-            box-sizing: border-box;
-            justify-content: flex-end;
-            z-index: 12;  /* above the sidebar, below the full profile */
+            position: relative;
             display: flex;
-            flex-wrap: wrap;
             align-items: center;
             gap: 6px;
-            padding: 8px 10px;
-            background: rgba(28, 39, 56, 0.92);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            border-radius: 10px;
             font-size: 13px;
             color: #e8edf5;
         }
@@ -598,10 +587,12 @@
                 background: rgba(255, 255, 255, 0.06);
                 border: 1px solid rgba(255, 255, 255, 0.15);
                 border-radius: 6px;
-                padding: 5px 8px;
+                padding: 6px 9px;
             }
 
-            .finder select { max-width: 150px; cursor: pointer; }
+            .finder button { cursor: pointer; }
+            .finder button:hover { background: rgba(255, 255, 255, 0.12); }
+            .finder select { width: 100%; cursor: pointer; }
             .finder select option { background: #1c2738; color: #e8edf5; }
             .finder select.active { border-color: #f2b134; color: #f2b134; }
 
@@ -612,34 +603,68 @@
                 outline-offset: 1px;
             }
 
-            .finder .search-wrap {
-                position: relative;
-                flex: 1 1 200px;
-                min-width: 170px;
-            }
-
+            .finder .search-wrap { position: relative; width: 220px; }
             .finder input[type="search"] { width: 100%; box-sizing: border-box; }
 
-            .finder .clear-filters { cursor: pointer; }
-            .finder .clear-filters:hover { background: #eb4034; border-color: #eb4034; }
-            .finder .clear-filters[hidden] { display: none; }
+            .finder .filters-toggle[aria-expanded="true"],
+            .finder .filters-toggle.on { border-color: #f2b134; color: #f2b134; }
 
-            .finder .match-count {
-                font-size: 12px;
-                color: #9aa7ba;
-                white-space: nowrap;
+            .finder .filter-badge {
+                display: inline-block;
+                min-width: 16px;
+                margin-left: 4px;
+                padding: 0 4px;
+                border-radius: 999px;
+                background: #f2b134;
+                color: #101827;
+                font-size: 11px;
+                font-weight: bold;
+                text-align: center;
             }
 
-        /* while the sidebar is open, the bar sits to the left of it */
-        #app.sidebar-open .finder {
-            right: 380px;
-            max-width: calc(100% - 540px);
+            .finder .filter-badge:empty { display: none; }
+
+        .filters-panel {
+            position: absolute;
+            top: calc(100% + 6px);
+            right: 0;
+            width: 260px;
+            display: grid;
+            gap: 8px;
+            padding: 12px;
+            background: #1c2738;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 8px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
         }
+
+            .filters-panel[hidden] { display: none; }
+
+            .filters-panel label {
+                display: grid;
+                gap: 3px;
+                font-size: 11px;
+                letter-spacing: 0.04em;
+                text-transform: uppercase;
+                color: #9aa7ba;
+            }
+
+            .filters-panel .panel-foot {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+                padding-top: 4px;
+            }
+
+            .filters-panel .match-count { font-size: 12px; color: #9aa7ba; }
+            .filters-panel .clear-filters:hover { background: #eb4034; border-color: #eb4034; }
+            .filters-panel .clear-filters:disabled { opacity: 0.4; cursor: default; background: none; border-color: rgba(255, 255, 255, 0.15); }
 
         .search-results {
             position: absolute;
             top: calc(100% + 4px);
-            left: 0;
+            right: 0; /* opens leftwards so it never runs off the right edge */
             width: max(100%, 300px);
             max-height: 320px;
             overflow-y: auto;
@@ -973,11 +998,6 @@
         sidebar.className = "sidebar";
         sidebar.style.display = "none";
         app.appendChild(sidebar);
-        // Shows/hides the sidebar; the #app class lets the search bar move out of its way
-        function setSidebarOpen(open) {
-            sidebar.style.display = open ? "block" : "none";
-            app.classList.toggle("sidebar-open", open);
-        }
 
         // Sam: Full-page detailed view
 
@@ -1100,7 +1120,7 @@
 
         async function showDetails(dinosaur, point) {
             globe.controls().autoRotate = false;
-            setSidebarOpen(false);
+            sidebar.style.display = "none";
             state.selectedNo = null; // LJ slight modification to stop time slider from reopening sidebar behind the page
             refreshPinSelection();
             detailView.style.display = "block";
@@ -1385,10 +1405,10 @@
                 ${j?.taxonomy ? `<div class="taxo">${esc(j.taxonomy.split(" ").join(" › "))}</div>` : ""}
               `;
 
-            setSidebarOpen(true);
+            sidebar.style.display = "block";
 
             sidebar.querySelector(".close").onclick = () => {
-                setSidebarOpen(false);
+                sidebar.style.display = "none";
                 state.selectedNo = null;
                 refreshPinSelection();
             };
@@ -1596,10 +1616,43 @@
                   aria-controls="searchResults" aria-autocomplete="list">
                 <ul class="search-results" id="searchResults" role="listbox" hidden></ul>
               </div>
-              ${FILTERS.map(f => `<select data-key="${f.key}" aria-label="Filter by ${f.key === "group" ? "type" : f.key}"></select>`).join("")}
-              <button type="button" class="clear-filters" hidden>Clear</button>
-              <span class="match-count" aria-live="polite"></span>`;
-        app.appendChild(finder);
+              <button type="button" class="filters-toggle" aria-expanded="false" aria-controls="filtersPanel">
+                Filters<span class="filter-badge"></span>
+              </button>
+              <div class="filters-panel" id="filtersPanel" hidden>
+                ${FILTERS.map(f => `<label>${f.key === "group" ? "Type" : f.key}<select data-key="${f.key}"></select></label>`).join("")}
+                <div class="panel-foot">
+                  <span class="match-count" aria-live="polite"></span>
+                  <button type="button" class="clear-filters">Clear all</button>
+                </div>
+              </div>`;
+
+        // The bar goes in the header's #header-search slot. header.html is fetched separately,
+        // so if it isn't on the page yet, wait for the "header-loaded" event.
+        function mountFinder() {
+            const slot = document.getElementById("header-search");
+            if (!slot) return false;
+            slot.appendChild(finder);
+            return true;
+        }
+        if (!mountFinder()) {
+            document.addEventListener("header-loaded", () => { if (!mountFinder()) app.appendChild(finder); }, { once: true });
+        }
+
+        const filtersToggle = finder.querySelector(".filters-toggle");
+        const filtersPanel = finder.querySelector(".filters-panel");
+        const filterBadge = finder.querySelector(".filter-badge");
+        function setPanelOpen(open) {
+            filtersPanel.hidden = !open;
+            filtersToggle.setAttribute("aria-expanded", String(open));
+        }
+        filtersToggle.addEventListener("click", () => {
+            hideResults();
+            setPanelOpen(filtersPanel.hidden);
+        });
+        filtersPanel.addEventListener("keydown", e => {
+            if (e.key === "Escape") { setPanelOpen(false); filtersToggle.focus(); }
+        });
 
         const searchInput = finder.querySelector("input");
         const resultsList = finder.querySelector(".search-results");
@@ -1630,8 +1683,11 @@
                 selects[f.key].classList.toggle("active", !!filterSel[f.key]);
             }
             const shown = [...speciesByName.keys()].filter(n => speciesByName.get(n).rows.some(d => matchesFilters(d))).length;
-            clearBtn.hidden = !anyFilter();
-            matchCount.textContent = anyFilter() ? `${shown} of ${totalNames} dinosaurs` : "";
+            const active = FILTERS.filter(f => filterSel[f.key]).length;
+            clearBtn.disabled = !active;
+            filterBadge.textContent = active || "";
+            filtersToggle.classList.toggle("on", active > 0);
+            matchCount.textContent = active ? `${shown} of ${totalNames} dinosaurs` : `All ${totalNames} dinosaurs`;
         }
 
         function applyFilters() {
@@ -1738,7 +1794,7 @@
         }
 
         searchInput.addEventListener("input", renderResults);
-        searchInput.addEventListener("focus", renderResults);
+        searchInput.addEventListener("focus", () => { setPanelOpen(false); renderResults(); });
         searchInput.addEventListener("keydown", e => {
             if (e.key === "ArrowDown") moveActive(1);
             else if (e.key === "ArrowUp") moveActive(-1);
@@ -1753,7 +1809,7 @@
             if (li) pickResult(results[Number(li.dataset.i)]);
         });
         document.addEventListener("pointerdown", e => {
-            if (!finder.contains(e.target)) hideResults();
+            if (!finder.contains(e.target)) { hideResults(); setPanelOpen(false); }
         });
 
         renderFilterOptions();
@@ -1794,6 +1850,7 @@
 
                 // Insert the header
                 placeholder.innerHTML = html;
+                document.dispatchEvent(new Event("header-loaded"));
 
                 // Highlight the current page
                 const currentPage =
